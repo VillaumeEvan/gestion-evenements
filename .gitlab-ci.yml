@@ -3,19 +3,18 @@ stages:
   - build
   - deploy
 
+variables:
+  npm_config_cache: "$CI_PROJECT_DIR/.npm"
+  npm_config_fetch_retries: "5"
+  npm_config_fetch_retry_factor: "2"
+  npm_config_fetch_retry_mintimeout: "20000"
+  npm_config_fetch_retry_maxtimeout: "120000"
+  NEXT_TELEMETRY_DISABLED: "1"
+
 cache:
   key: ${CI_COMMIT_REF_SLUG}
   paths:
     - .npm/
-
-default:
-  variables:
-    npm_config_cache: "$CI_PROJECT_DIR/.npm"
-    npm_config_fetch_retries: "5"
-    npm_config_fetch_retry_factor: "2"
-    npm_config_fetch_retry_mintimeout: "20000"
-    npm_config_fetch_retry_maxtimeout: "120000"
-    NEXT_TELEMETRY_DISABLED: "1"
 
 test_backend:
   stage: test
