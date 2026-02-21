@@ -3,12 +3,26 @@ stages:
   - build
   - deploy
 
+cache:
+  key: ${CI_COMMIT_REF_SLUG}
+  paths:
+    - .npm/
+
+default:
+  variables:
+    npm_config_cache: "$CI_PROJECT_DIR/.npm"
+    npm_config_fetch_retries: "5"
+    npm_config_fetch_retry_factor: "2"
+    npm_config_fetch_retry_mintimeout: "20000"
+    npm_config_fetch_retry_maxtimeout: "120000"
+    NEXT_TELEMETRY_DISABLED: "1"
+
 test_backend:
   stage: test
   image: node:20
   script:
     - cd backend
-    - npm ci
+    - npm ci --no-audit --no-fund --prefer-offline
     - node -c src/index.js
 
 build_frontend:
@@ -16,7 +30,8 @@ build_frontend:
   image: node:20
   script:
     - cd frontend
-    - npm ci
+    - npm config set registry https://registry.npmjs.org/
+    - npm ci --no-audit --no-fund --prefer-offline
     - npm run lint
     - npm run build
 
@@ -33,4 +48,4 @@ deploy_vm:
     - ssh-keyscan -H "$VM_HOST" >> ~/.ssh/known_hosts
   script:
     - rsync -az --delete ./ $VM_USER@$VM_HOST:${DEPLOY_PATH:-/home/$VM_USER/app}
-    - ssh $VM_USER@$VM_HOST "cd ${DEPLOY_PATH:-/home/$VM_USER/app} && docker compose up -d --build" 
+    - ssh $VM_USER@$VM_HOST "cd ${DEPLOY_PATH:-/home/$VM_USER/app} && docker compose up -d --build"
