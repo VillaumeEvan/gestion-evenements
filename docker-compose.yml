@@ -1,20 +1,9 @@
 services:
-  db:
-    image: postgres:16
-    environment:
-      POSTGRES_DB: mif10
-      POSTGRES_USER: mif10
-      POSTGRES_PASSWORD: mif10
-    volumes:
-      - dbdata:/var/lib/postgresql/data
-
   backend:
     build: ./backend
     environment:
       PORT: 8080
-      DATABASE_URL: postgresql://mif10:mif10@db:5432/mif10
-    depends_on:
-      - db
+      DATABASE_URL: postgresql://mif10:mif10@host.docker.internal:5432/mif10
     ports:
       - "8080:8080"
 
@@ -26,6 +15,3 @@ services:
       - backend
     ports:
       - "3000:3000"
-
-volumes:
-  dbdata:
