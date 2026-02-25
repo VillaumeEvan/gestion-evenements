@@ -1,6 +1,59 @@
 import express from "express";
+import bcrypt from "bcryptjs";
+import jwt from "jsonwebtoken";
+import cookieParser from "cookie-parser";
+import dotenv from "dotenv";
+
+dotenv.config();
 
 const app = express();
+
+app.use(express.json());
+app.use(cookieParser());
+
+let Temp = [];
+const SECRET_KEY = process.env.JWT_SECRET || "1234"; // A MODIFIER
+
+//AUTHENTIFICATION
+app.post("/api/auth/register", async (req, res) => {
+  const { email, password } = req.body;
+  const user = Temp.find(u => u.email === email);
+  
+  if (user) {
+    return res.status(400).json({ message: "Cet email est déjà utilisé." });
+  }
+
+  const hashedPassword = await bcrypt.hash(password, 10);
+  Temp.push({ email, password: hashedPassword });
+  
+  res.json({ message: "Utilisateur créé (temporairement) !" });
+});
+
+//CONNEXION
+app.post("/api/auth/login", async (req, res) => {
+  const { email, password } = req.body;
+  const user = Temp.find(u => u.email === email);
+  if (!user) { 
+    return res.status(400).json({ message: "Utilisateur non trouvé." }); 
+  }
+
+  const isMatch = await bcrypt.compare(password, user.password);
+  if (isMatch) {
+    const token = jwt.sign({ email: user.email }, SECRET_KEY, { expiresIn: "1h" });
+    res.cookie("token", token, { httpOnly: true });
+    return res.json({ message: "Connecté avec succès !" });
+  }
+
+  res.status(400).json({ message: "Mauvais mot de passe" });
+});
+
+//DÉCONNEXION
+app.post("/api/auth/logout", (req, res) => {
+  res.clearCookie("token");
+  
+  res.json({ message: "Vous avez été déconnecté avec succès." });
+});
+
 
 app.get("/health", (req, res) => {
   res.json({ ok: true, service: "backend", time: new Date().toISOString() });
