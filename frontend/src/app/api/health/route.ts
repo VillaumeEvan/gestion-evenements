@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 
 export async function GET() {
-  const backendUrl = process.env.BACKEND_URL || "http://localhost:8080";
+  const backendUrl = process.env.BACKEND_URL || "http://localhost:8081";
   try {
     const res = await fetch(`${backendUrl}/health`, { cache: "no-store" });
     const data = await res.json();
