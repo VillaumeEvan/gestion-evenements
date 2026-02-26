@@ -99,7 +99,6 @@ export function AuthForm({ onSuccess, onClose, initialMode = 'login', className 
   const [authMode, setAuthMode] = useState<AuthMode>(initialMode);
   const [registrationStep, setRegistrationStep] = useState<RegistrationStep>('details');
   const [showPassword, setShowPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [successMessage, setSuccessMessage] = useState('');
   const [formData, setFormData] = useState<FormData>({
@@ -399,15 +398,15 @@ export function AuthForm({ onSuccess, onClose, initialMode = 'login', className 
       {successMessage && <div className="mb-4 p-3 bg-green-500/20 border border-green-400/30 rounded-xl flex items-center gap-2"><svg className="h-4 w-4 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7"/></svg><span className="text-green-700 text-sm">{successMessage}</span></div>}
       {errors.general && <div className="mb-4 p-3 bg-destructive/20 border border-destructive/30 rounded-xl flex items-center gap-2"><AlertTriangle className="h-4 w-4 text-destructive"/><span className="text-destructive text-sm">{errors.general}</span></div>}
 
-      <div className="text-center mb-8">
+        <div className="text-center mb-8">
         <h2 id="auth-title" className="text-2xl font-bold mb-2">{authMode === 'login' ? 'Bienvenue' : authMode === 'reset' ? 'Réinitialiser le mot de passe' : 'Créer un compte'}</h2>
-        <p className="text-muted-foreground">{authMode === 'login' ? 'Connectez-vous à votre compte' : authMode === 'reset' ? 'Récupérez l\'accès à votre compte' : 'Créez un nouveau compte'}</p>
+        <p className="text-muted-foreground">{authMode === 'login' ? 'Connectez-vous à votre compte' : authMode === 'reset' ? 'Récupérez l&apos;accès à votre compte' : 'Créez un nouveau compte'}</p>
       </div>
 
       {authMode !== 'reset' && (
         <div className="flex bg-muted rounded-xl p-1 mb-6">
           <button onClick={() => setAuthMode('login')} className={cn('flex-1 py-2 px-4 rounded-lg text-sm font-medium cursor-pointer', authMode === 'login' ? 'bg-background text-foreground' : 'text-muted-foreground') } type="button">Connexion</button>
-          <button onClick={() => { setAuthMode('signup'); setRegistrationStep('details'); }} className={cn('flex-1 py-2 px-4 rounded-lg text-sm font-medium cursor-pointer', authMode === 'signup' ? 'bg-background text-foreground' : 'text-muted-foreground')} type="button">S'inscrire</button>
+          <button onClick={() => { setAuthMode('signup'); setRegistrationStep('details'); }} className={cn('flex-1 py-2 px-4 rounded-lg text-sm font-medium cursor-pointer', authMode === 'signup' ? 'bg-background text-foreground' : 'text-muted-foreground')} type="button">S&apos;inscrire</button>
         </div>
       )}
 
@@ -417,7 +416,7 @@ export function AuthForm({ onSuccess, onClose, initialMode = 'login', className 
 
       {authMode !== 'reset' && registrationStep === 'details' && (
         <div className="text-center mt-6">
-          <p className="text-muted-foreground text-sm  ">{authMode === 'login' ? "Vous n'avez pas de compte ? " : 'Vous avez déjà un compte ? '}<button type="button" onClick={() => setAuthMode(authMode === 'login' ? 'signup' : 'login')} className="text-primary font-medium cursor-pointer">{authMode === 'login' ? "S'inscrire" : 'Se connecter'}</button></p>
+          <p className="text-muted-foreground text-sm  ">{authMode === 'login' ? "Vous n&apos;avez pas de compte ? " : 'Vous avez déjà un compte ? '}<button type="button" onClick={() => setAuthMode(authMode === 'login' ? 'signup' : 'login')} className="text-primary font-medium cursor-pointer">{authMode === 'login' ? "S&apos;inscrire" : 'Se connecter'}</button></p>
         </div>
       )}
     </dialog>
