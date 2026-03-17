@@ -37,6 +37,7 @@ const renderQRCodeSection = (qrCode: string | null, isGeneratingQR: boolean, tic
     return (
       <div className="mt-4 flex flex-col items-center gap-3">
         <div className="relative p-3 bg-white rounded-xl border-2 border-border/50">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={qrCode} alt="Event QR Code" className="w-48 h-48" />
         </div>
         <div className="space-y-2 text-center">

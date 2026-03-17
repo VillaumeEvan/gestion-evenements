@@ -1,5 +1,6 @@
 import { ArrowRight } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import Image from "next/image"
 import Link from "next/link"
 
 interface Error404Props {
@@ -55,11 +56,13 @@ style={{ fontWeight: 400, letterSpacing: "0.15em" }}
               className="relative p-3 shadow-2xl rotate-[4deg] hover:rotate-0 transition-transform duration-300 bg-white"
             >
   <div className="relative overflow-hidden bg-white">
-    <img
-                  src={postcardImage || "/placeholder.svg"}
-alt={postcardAlt}
-className="w-90 h-55 object-cover"
-  />
+    <Image
+      src={postcardImage || "/placeholder.svg"}
+      alt={postcardAlt}
+      width={360}
+      height={220}
+      className="w-90 h-55 object-cover"
+    />
   </div>
   </div>
 
