@@ -16,6 +16,9 @@
     "lucide-react": "^1.7.0",
     "next": "16.1.6",
     "nodemailer": "^8.0.4",
+    "qrcode": "^1.5.4",
+    "qrcode.react": "^4.2.0",
+    "radix-ui": "^1.4.3",
     "react": "19.2.3",
     "react-dom": "19.2.3",
     "tailwind-merge": "^3.5.0"
@@ -24,6 +27,7 @@
     "@tailwindcss/postcss": "^4",
     "@types/nodemailer": "^7.0.3",
     "@types/node": "^20",
+    "@types/qrcode": "^1.5.6",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
