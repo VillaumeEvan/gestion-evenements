@@ -68,18 +68,35 @@ const calculatePasswordStrength = (password: string) => {
   return { score, feedback, requirements };
 };
 
+const getPasswordStrengthColor = (score: number): string => {
+  if (score <= 1) return 'text-destructive';
+  if (score <= 2) return 'text-orange-500';
+  if (score <= 3) return 'text-yellow-500';
+  if (score <= 4) return 'text-blue-500';
+  return 'text-primary';
+};
+
+const getPasswordStrengthText = (score: number): string => {
+  if (score <= 1) return 'Très faible';
+  if (score <= 2) return 'Faible';
+  if (score <= 3) return 'Moyen';
+  if (score <= 4) return 'Bon';
+  return 'Fort';
+};
+
 const PasswordStrengthIndicator: React.FC<{ password: string }> = ({ password }) => {
-  const { score, feedback } = calculatePasswordStrength(password);
   if (!password) return null;
-  const colorClass = score <= 1 ? 'text-destructive' : score <= 2 ? 'text-orange-500' : score <= 3 ? 'text-yellow-500' : score <= 4 ? 'text-blue-500' : 'text-primary';
-  const text = score <= 1 ? 'Très faible' : score <= 2 ? 'Faible' : score <= 3 ? 'Moyen' : score <= 4 ? 'Bon' : 'Fort';
+  const { score, feedback } = calculatePasswordStrength(password);
+  const colorClass = getPasswordStrengthColor(score);
+  const text = getPasswordStrengthText(score);
+  
   return (
     <div className="mt-2 space-y-2">
       <div className="flex items-center gap-2">
         <div className="flex-1 bg-muted rounded-full h-2 overflow-hidden">
           <div className={`h-full ${colorClass} bg-current rounded-full`} style={{ width: `${(score / 5) * 100}%` }} />
         </div>
-        <span className="text-xs text-muted-foreground min-w-[60px]">{text}</span>
+        <span className="text-xs text-muted-foreground min-w-15">{text}</span>
       </div>
       {feedback.length > 0 && (
         <div className="grid grid-cols-2 gap-1">
@@ -127,8 +144,18 @@ export function AuthForm({ onSuccess, onClose, initialMode = 'login', className 
   }, [successMessage]);
 
   // Split validators to reduce complexity
-  const validateName = useCallback((v: string) => (authMode === 'signup' && !v.trim() ? "Le nom est requis" : ''), [authMode]);
-  const validateEmail = useCallback((v: string) => (!v || !v.trim() ? "L'adresse e-mail est requise" : !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) ? "Veuillez saisir une adresse e-mail valide" : ''), []);
+  const validateName = useCallback((v: string) => {
+    if (authMode === 'signup' && !v.trim()) return "Le nom est requis";
+    return '';
+  }, [authMode]);
+
+  const validateEmail = useCallback((v: string) => {
+    if (!v?.trim()) return "L'adresse e-mail est requise";
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(v)) return "Veuillez saisir une adresse e-mail valide";
+    return '';
+  }, []);
+
   const validatePassword = useCallback((v: string) => {
     if (!v) return "Le mot de passe est requis";
     if (v.length < 8) return "Le mot de passe doit contenir au moins 8 caractères";
@@ -138,10 +165,28 @@ export function AuthForm({ onSuccess, onClose, initialMode = 'login', className 
     }
     return '';
   }, [authMode]);
-  const validateConfirmPassword = useCallback((v: string) => (authMode === 'signup' && v !== formData.password ? "Les mots de passe ne correspondent pas" : ''), [authMode, formData.password]);
-  const validatePhone = useCallback((v: string) => (v && !/^\+?[\d\s\-()]+$/.test(v) ? "Veuillez saisir un numéro de téléphone valide" : ''), []);
-  const validateVerificationCode = useCallback((v: string) => (authMode === 'signup' && registrationStep === 'verification' && !/^\d{6}$/.test(v) ? "Le code de vérification doit contenir 6 chiffres" : ''), [authMode, registrationStep]);
-  const validateAgreeToTerms = useCallback((v: boolean) => (authMode === 'signup' && !v ? "Vous devez accepter les conditions d'utilisation" : ''), [authMode]);
+
+  const validateConfirmPassword = useCallback((v: string) => {
+    if (authMode === 'signup' && v !== formData.password) return "Les mots de passe ne correspondent pas";
+    return '';
+  }, [authMode, formData.password]);
+
+  const validatePhone = useCallback((v: string) => {
+    if (v && !/^\+?[\d\s\-()]+$/.test(v)) return "Veuillez saisir un numéro de téléphone valide";
+    return '';
+  }, []);
+
+  const validateVerificationCode = useCallback((v: string) => {
+    if (authMode === 'signup' && registrationStep === 'verification' && !/^\d{6}$/.test(v)) {
+      return "Le code de vérification doit contenir 6 chiffres";
+    }
+    return '';
+  }, [authMode, registrationStep]);
+
+  const validateAgreeToTerms = useCallback((v: boolean) => {
+    if (authMode === 'signup' && !v) return "Vous devez accepter les conditions d'utilisation";
+    return '';
+  }, [authMode]);
 
   const validateField = useCallback((field: keyof FormData, value: string | boolean) => {
     switch (field) {
@@ -185,212 +230,232 @@ export function AuthForm({ onSuccess, onClose, initialMode = 'login', className 
     return Object.keys(newErrors).length === 0;
   }, [authMode, registrationStep, formData, validateField]);
 
-  const handleSubmit = async (e: React.SyntheticEvent) => {
-  e.preventDefault();
-  if (!validateForm()) return;
-  setIsLoading(true);
-  setErrors({});
-  try {
-    if (authMode === 'login') {
-      await new Promise((r) => setTimeout(r, 700));
-      setSuccessMessage("Connexion réussie");
-      onSuccess?.({ email: formData.email });
+  const handleLoginSubmit = async () => {
+    await new Promise((r) => setTimeout(r, 700));
+    setSuccessMessage("Connexion réussie");
+    onSuccess?.({ email: formData.email });
+  };
 
-    } else if (authMode === 'signup') {
-      if (registrationStep === 'details') {
-        // 🔥 Envoyer l'OTP par email
-        const res = await fetch('/api/auth/send-otp', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email: formData.email }),
-        });
-        if (!res.ok) throw new Error("Erreur lors de l'envoi du code");
-        setRegistrationStep('verification');
-        setSuccessMessage("Compte créé ! Veuillez vérifier votre e-mail.");
+  const handleSignupDetailsSubmit = async () => {
+    const res = await fetch('/api/auth/send-otp', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: formData.email }),
+    });
+    if (!res.ok) throw new Error("Erreur lors de l'envoi du code");
+    setRegistrationStep('verification');
+    setSuccessMessage("Compte créé ! Veuillez vérifier votre e-mail.");
+  };
 
-      } else if (registrationStep === 'verification') {
-        //  Vérifier l'OTP
-        const res = await fetch('/api/auth/verify-otp', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email: formData.email, code: formData.verificationCode }),
-        });
-        if (!res.ok) {
-          setErrors({ verificationCode: "Code invalide ou expiré" });
-          return;
-        }
-        setRegistrationStep('complete');
-        setSuccessMessage("E-mail vérifié avec succès !");
-        onSuccess?.({ email: formData.email, name: formData.name });
-      }
-
-    } else if (authMode === 'reset') {
-      await new Promise((r) => setTimeout(r, 700));
-      setSuccessMessage("E-mail de réinitialisation envoyé !");
-      setTimeout(() => setAuthMode('login'), 2000);
+  const handleSignupVerificationSubmit = async () => {
+    const res = await fetch('/api/auth/verify-otp', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: formData.email, code: formData.verificationCode }),
+    });
+    if (!res.ok) {
+      setErrors({ verificationCode: "Code invalide ou expiré" });
+      return;
     }
-  } catch (err) {
-    if (err instanceof Error) setErrors({ general: err.message });
-    else setErrors({ general: "Échec de l'authentification. Veuillez réessayer." });
-  } finally {
-    setIsLoading(false);
-  }
-};
+    setRegistrationStep('complete');
+    setSuccessMessage("E-mail vérifié avec succès !");
+    onSuccess?.({ email: formData.email, name: formData.name });
+  };
+
+  const handleResetSubmit = async () => {
+    await new Promise((r) => setTimeout(r, 700));
+    setSuccessMessage("E-mail de réinitialisation envoyé !");
+    setTimeout(() => setAuthMode('login'), 2000);
+  };
+
+  const handleSubmit = async (e: React.SyntheticEvent) => {
+    e.preventDefault();
+    if (!validateForm()) return;
+    setIsLoading(true);
+    setErrors({});
+    try {
+      if (authMode === 'login') {
+        await handleLoginSubmit();
+      } else if (authMode === 'signup' && registrationStep === 'details') {
+        await handleSignupDetailsSubmit();
+      } else if (authMode === 'signup' && registrationStep === 'verification') {
+        await handleSignupVerificationSubmit();
+      } else if (authMode === 'reset') {
+        await handleResetSubmit();
+      }
+    } catch (err) {
+      if (err instanceof Error) setErrors({ general: err.message });
+      else setErrors({ general: "Échec de l'authentification. Veuillez réessayer." });
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   // label used for the main submit button
   const submitLabel = authMode === 'login' ? 'Se connecter' : 'Créer un compte';
 
-  const renderAuthContent = () => {
-    if (authMode === 'reset') {
-      return (
-        <div className="space-y-4">
-          <div className="text-center mb-6">
-            <KeyRound className="h-12 w-12 text-primary mx-auto mb-3" />
-            <h3 className="text-xl font-semibold mb-2">Récupération du mot de passe</h3>
-            <p className="text-muted-foreground text-sm">Entrez votre adresse e-mail et nous vous enverrons un lien pour réinitialiser votre mot de passe.</p>
-          </div>
+  const getAuthTitle = (): string => {
+    if (authMode === 'login') return 'Bienvenue';
+    if (authMode === 'reset') return 'Réinitialiser le mot de passe';
+    return 'Créer un compte';
+  };
 
-          <div>
-            <div className="relative">
-              <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-muted-foreground" />
-              <input
-                type="email"
-                placeholder="Email"
-                value={formData.email}
-                onChange={(e) => handleInputChange('email', e.target.value)}
-                onBlur={() => handleFieldBlur('email')}
-                className={cn('w-full pl-10 pr-4 py-3 bg-muted/50 border rounded-xl', errors.email ? 'border-destructive' : 'border-input')}
-                aria-label="Adresse e-mail"
-                aria-describedby={errors.email ? 'email-error' : undefined}
-              />
-              {errors.email && <p id="email-error" className="text-destructive text-xs mt-1 flex items-center gap-1"><AlertTriangle className="h-3 w-3" />{errors.email}</p>}
-            </div>
-          </div>
+  const getAuthDescription = (): string => {
+    if (authMode === 'login') return 'Connectez-vous à votre compte';
+    if (authMode === 'reset') return 'Récupérez l\'accès à votre compte';
+    return 'Créez un nouveau compte';
+  };
 
-          <button type="submit" disabled={isLoading || !formData.email} className={cn('w-full bg-primary text-primary-foreground py-3 rounded-xl', 'disabled:opacity-50 cursor-pointer')}>
-            <span className="flex items-center justify-center gap-2">{isLoading ? <Loader2 className="h-5 w-5 animate-spin" /> : (<><KeyRound className="h-5 w-5" />Envoyer le lien</>)}</span>
-          </button>
+  const getToggleAuthModeText = (): string => {
+    return authMode === 'login' ? "Vous n'avez pas de compte ? " : 'Vous avez déjà un compte ? ';
+  };
 
-          <div className="text-center">
-            <button type="button" onClick={() => setAuthMode('login')} className="text-muted-foreground text-sm ">Retour à la <span className="text-primary font-medium cursor-pointer">connexion</span></button>
-          </div>
-        </div>
-      );
-    }
+  const getToggleAuthModeButtonText = (): string => {
+    return authMode === 'login' ? "S'inscrire" : 'Se connecter';
+  };
 
-    if (authMode === 'signup' && registrationStep === 'verification') {
-      return (
-        <div className="space-y-4">
-          <div className="text-center mb-6">
-            <Mail className="h-12 w-12 text-primary mx-auto mb-3" />
-            <h3 className="text-xl font-semibold mb-2">Vérifiez votre e-mail</h3>
-            <p className="text-muted-foreground text-sm">Nous avons envoyé un code à 6 chiffres à <span className="font-medium">{formData.email}</span></p>
-          </div>
+  const getToggleAuthMode = (): 'signup' | 'login' => {
+    return authMode === 'login' ? 'signup' : 'login';
+  };
 
-          <div>
-            <div className="relative">
-              <input
-                type="text"
-                placeholder="Entrez le code à 6 chiffres"
-                value={formData.verificationCode}
-                onChange={(e) => {
-                  const raw = String((e.target as HTMLInputElement).value);
-                  const value = raw.replaceAll(/\D/g, '').slice(0, 6);
-                  handleInputChange('verificationCode', value);
-                }}
-                onBlur={() => handleFieldBlur('verificationCode')}
-                className={cn('w-full text-center py-3 px-4 bg-muted/50 border rounded-xl text-2xl font-mono', errors.verificationCode ? 'border-destructive' : 'border-input')}
-                maxLength={6}
-                aria-label="Code de vérification"
-                aria-describedby={errors.verificationCode ? 'code-error' : undefined}
-              />
-              {errors.verificationCode && <p id="code-error" className="text-destructive text-xs mt-1 flex items-center gap-1 justify-center"><AlertTriangle className="h-3 w-3" />{errors.verificationCode}</p>}
-            </div>
-          </div>
-
-          <button type="submit" disabled={isLoading || formData.verificationCode.length !== 6} className={cn('w-full bg-primary text-primary-foreground py-3 rounded-xl cursor-pointer', 'disabled:opacity-50')}>
-            <span className="flex items-center justify-center gap-2">{isLoading ? <Loader2 className="h-5 w-5 animate-spin " /> : 'Vérifier'}</span>
-          </button>
-
-          <div className="text-center">
-            <button type="button" onClick={() => setRegistrationStep('details')} className="text-primary text-sm">Retour</button>
-          </div>
-        </div>
-      );
-    }
-
-    if (authMode === 'signup' && registrationStep === 'complete') {
-      return (
-        <div className="text-center space-y-6">
-          <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-green-100 text-green-600">
-            <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" /></svg>
-          </div>
-          <div>
-            <h3 className="text-2xl font-bold mb-2">Bienvenue !</h3>
-            <p className="text-muted-foreground">Votre compte a été créé avec succès.</p>
-          </div>
-          <button onClick={onClose} className={cn('w-full bg-primary text-primary-foreground py-3 rounded-xl cursor-pointer')}>Commencer</button>
-        </div>
-      );
-    }
-
-    // default login/signup details
-    return (
-      <div className="space-y-4">
-        {authMode === 'signup' && (
-          <div>
-            <div className="relative">
-              <User className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-muted-foreground" />
-              <input type="text" placeholder="Votre nom" value={formData.name} onChange={(e) => handleInputChange('name', e.target.value)} onBlur={() => handleFieldBlur('name')} className={cn('w-full pl-10 pr-4 py-3 bg-muted/50 border rounded-xl', errors.name ? 'border-destructive' : 'border-input')} aria-label="Nom complet" aria-describedby={errors.name ? 'name-error' : undefined} />
-              {errors.name && <p id="name-error" className="text-destructive text-xs mt-1 flex items-center gap-1"><AlertTriangle className="h-3 w-3" />{errors.name}</p>}
-            </div>
-          </div>
-        )}
-
-        <div>
-          <div className="relative">
-            <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-muted-foreground" />
-            <input type="email" placeholder="Email" value={formData.email} onChange={(e) => handleInputChange('email', e.target.value)} onBlur={() => handleFieldBlur('email')} className={cn('w-full pl-10 pr-4 py-3 bg-muted/50 border rounded-xl', errors.email ? 'border-destructive' : 'border-input')} aria-label="Adresse e-mail" aria-describedby={errors.email ? 'email-error' : undefined} />
-            {errors.email && <p id="email-error" className="text-destructive text-xs mt-1 flex items-center gap-1"><AlertTriangle className="h-3 w-3" />{errors.email}</p>}
-          </div>
-        </div>
-
-        <div>
-          <div className="relative">
-            <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-muted-foreground" />
-            <input type={showPassword ? 'text' : 'password'} placeholder="Mot de passe" value={formData.password} onChange={(e) => handleInputChange('password', e.target.value)} onBlur={() => handleFieldBlur('password')} className={cn('w-full pl-10 pr-12 py-3 bg-muted/50 border rounded-xl', errors.password ? 'border-destructive' : 'border-input')} aria-label="Mot de passe" aria-describedby={errors.password ? 'password-error' : undefined} />
-            <button type="button" onClick={() => setShowPassword((s) => !s)} className="absolute right-3 top-1/2 transform -translate-y-1/2 text-muted-foreground " aria-label={showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}>{showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}</button>
-            {errors.password && <p id="password-error" className="text-destructive text-xs mt-1 flex items-center gap-1"><AlertTriangle className="h-3 w-3" />{errors.password}</p>}
-          </div>
-          {authMode === 'signup' && <PasswordStrengthIndicator password={formData.password} />}
-        </div>
-
-        {/* Signup shows only name, email, password and account type 
-        {authMode === 'signup' && (
-          <div>
-            <label className="block text-sm text-muted-foreground mb-2">Type de compte</label>
-            <select value={formData.accountType} onChange={(e) => handleInputChange('accountType', e.target.value)} className="w-full py-3 px-4 bg-muted/50 border rounded-xl">
-              <option value="participant">Participant(e)</option>
-              <option value="organizer">Organisateur</option>
-            </select>
-          </div>
-        )} */}
-
-        <div className="flex items-center justify-between">
-          {authMode === 'login' ? (
-              <div className="flex justify-end w-full">
-                <button type="button" onClick={() => setAuthMode('reset')} className="text-sm text-primary cursor-pointer">Mot de passe oublié ?</button>
-              </div>
-            ) : (
-              <div />
-            )}
-        </div>
-
-        <button type="submit" disabled={isLoading} className={cn('w-full relative bg-primary text-primary-foreground py-3 rounded-xl', 'disabled:opacity-50')}>
-          <span className="flex items-center justify-center gap-2 cursor-pointer">{isLoading ? <Loader2 className="h-5 w-5 animate-spin" /> : submitLabel}</span>
-        </button>
+  const renderResetForm = () => (
+    <div className="space-y-4">
+      <div className="text-center mb-6">
+        <KeyRound className="h-12 w-12 text-primary mx-auto mb-3" />
+        <h3 className="text-xl font-semibold mb-2">Récupération du mot de passe</h3>
+        <p className="text-muted-foreground text-sm">Entrez votre adresse e-mail et nous vous enverrons un lien pour réinitialiser votre mot de passe.</p>
       </div>
-    );
+
+      <div>
+        <div className="relative">
+          <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+          <input
+            type="email"
+            placeholder="Email"
+            value={formData.email}
+            onChange={(e) => handleInputChange('email', e.target.value)}
+            onBlur={() => handleFieldBlur('email')}
+            className={cn('w-full pl-10 pr-4 py-3 bg-muted/50 border rounded-xl', errors.email ? 'border-destructive' : 'border-input')}
+            aria-label="Adresse e-mail"
+            aria-describedby={errors.email ? 'email-error' : undefined}
+          />
+          {errors.email && <p id="email-error" className="text-destructive text-xs mt-1 flex items-center gap-1"><AlertTriangle className="h-3 w-3" />{errors.email}</p>}
+        </div>
+      </div>
+
+      <button type="submit" disabled={isLoading || !formData.email} className={cn('w-full bg-primary text-primary-foreground py-3 rounded-xl', 'disabled:opacity-50 cursor-pointer')}>
+        <span className="flex items-center justify-center gap-2">{isLoading ? <Loader2 className="h-5 w-5 animate-spin" /> : (<><KeyRound className="h-5 w-5" />Envoyer le lien</>)}</span>
+      </button>
+
+      <div className="text-center">
+        <button type="button" onClick={() => setAuthMode('login')} className="text-muted-foreground text-sm ">Retour à la <span className="text-primary font-medium cursor-pointer">connexion</span></button>
+      </div>
+    </div>
+  );
+
+  const renderVerificationForm = () => (
+    <div className="space-y-4">
+      <div className="text-center mb-6">
+        <Mail className="h-12 w-12 text-primary mx-auto mb-3" />
+        <h3 className="text-xl font-semibold mb-2">Vérifiez votre e-mail</h3>
+        <p className="text-muted-foreground text-sm">Nous avons envoyé un code à 6 chiffres à <span className="font-medium">{formData.email}</span></p>
+      </div>
+
+      <div>
+        <div className="relative">
+          <input
+            type="text"
+            placeholder="Entrez le code à 6 chiffres"
+            value={formData.verificationCode}
+            onChange={(e) => {
+              const raw = String((e.target as HTMLInputElement).value);
+              const value = raw.replaceAll(/\D/g, '').slice(0, 6);
+              handleInputChange('verificationCode', value);
+            }}
+            onBlur={() => handleFieldBlur('verificationCode')}
+            className={cn('w-full text-center py-3 px-4 bg-muted/50 border rounded-xl text-2xl font-mono', errors.verificationCode ? 'border-destructive' : 'border-input')}
+            maxLength={6}
+            aria-label="Code de vérification"
+            aria-describedby={errors.verificationCode ? 'code-error' : undefined}
+          />
+          {errors.verificationCode && <p id="code-error" className="text-destructive text-xs mt-1 flex items-center gap-1 justify-center"><AlertTriangle className="h-3 w-3" />{errors.verificationCode}</p>}
+        </div>
+      </div>
+
+      <button type="submit" disabled={isLoading || formData.verificationCode.length !== 6} className={cn('w-full bg-primary text-primary-foreground py-3 rounded-xl cursor-pointer', 'disabled:opacity-50')}>
+        <span className="flex items-center justify-center gap-2">{isLoading ? <Loader2 className="h-5 w-5 animate-spin " /> : 'Vérifier'}</span>
+      </button>
+
+      <div className="text-center">
+        <button type="button" onClick={() => setRegistrationStep('details')} className="text-primary text-sm">Retour</button>
+      </div>
+    </div>
+  );
+
+  const renderCompleteForm = () => (
+    <div className="text-center space-y-6">
+      <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-green-100 text-green-600">
+        <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" /></svg>
+      </div>
+      <div>
+        <h3 className="text-2xl font-bold mb-2">Bienvenue !</h3>
+        <p className="text-muted-foreground">Votre compte a été créé avec succès.</p>
+      </div>
+      <button onClick={onClose} className={cn('w-full bg-primary text-primary-foreground py-3 rounded-xl cursor-pointer')}>Commencer</button>
+    </div>
+  );
+
+  const renderLoginSignupForm = () => (
+    <div className="space-y-4">
+      {authMode === 'signup' && (
+        <div>
+          <div className="relative">
+            <User className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+            <input type="text" placeholder="Votre nom" value={formData.name} onChange={(e) => handleInputChange('name', e.target.value)} onBlur={() => handleFieldBlur('name')} className={cn('w-full pl-10 pr-4 py-3 bg-muted/50 border rounded-xl', errors.name ? 'border-destructive' : 'border-input')} aria-label="Nom complet" aria-describedby={errors.name ? 'name-error' : undefined} />
+            {errors.name && <p id="name-error" className="text-destructive text-xs mt-1 flex items-center gap-1"><AlertTriangle className="h-3 w-3" />{errors.name}</p>}
+          </div>
+        </div>
+      )}
+
+      <div>
+        <div className="relative">
+          <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+          <input type="email" placeholder="Email" value={formData.email} onChange={(e) => handleInputChange('email', e.target.value)} onBlur={() => handleFieldBlur('email')} className={cn('w-full pl-10 pr-4 py-3 bg-muted/50 border rounded-xl', errors.email ? 'border-destructive' : 'border-input')} aria-label="Adresse e-mail" aria-describedby={errors.email ? 'email-error' : undefined} />
+          {errors.email && <p id="email-error" className="text-destructive text-xs mt-1 flex items-center gap-1"><AlertTriangle className="h-3 w-3" />{errors.email}</p>}
+        </div>
+      </div>
+
+      <div>
+        <div className="relative">
+          <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+          <input type={showPassword ? 'text' : 'password'} placeholder="Mot de passe" value={formData.password} onChange={(e) => handleInputChange('password', e.target.value)} onBlur={() => handleFieldBlur('password')} className={cn('w-full pl-10 pr-12 py-3 bg-muted/50 border rounded-xl', errors.password ? 'border-destructive' : 'border-input')} aria-label="Mot de passe" aria-describedby={errors.password ? 'password-error' : undefined} />
+          <button type="button" onClick={() => setShowPassword((s) => !s)} className="absolute right-3 top-1/2 transform -translate-y-1/2 text-muted-foreground " aria-label={showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}>{showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}</button>
+          {errors.password && <p id="password-error" className="text-destructive text-xs mt-1 flex items-center gap-1"><AlertTriangle className="h-3 w-3" />{errors.password}</p>}
+        </div>
+        {authMode === 'signup' && <PasswordStrengthIndicator password={formData.password} />}
+      </div>
+
+      <div className="flex items-center justify-between">
+        {authMode === 'login' ? (
+            <div className="flex justify-end w-full">
+              <button type="button" onClick={() => setAuthMode('reset')} className="text-sm text-primary cursor-pointer">Mot de passe oublié ?</button>
+            </div>
+          ) : (
+            <div />
+          )}
+      </div>
+
+      <button type="submit" disabled={isLoading} className={cn('w-full relative bg-primary text-primary-foreground py-3 rounded-xl', 'disabled:opacity-50')}>
+        <span className="flex items-center justify-center gap-2 cursor-pointer">{isLoading ? <Loader2 className="h-5 w-5 animate-spin" /> : submitLabel}</span>
+      </button>
+    </div>
+  );
+
+  const renderAuthContent = () => {
+    if (authMode === 'reset') return renderResetForm();
+    if (authMode === 'signup' && registrationStep === 'verification') return renderVerificationForm();
+    if (authMode === 'signup' && registrationStep === 'complete') return renderCompleteForm();
+    return renderLoginSignupForm();
   };
 
   return (
@@ -399,8 +464,8 @@ export function AuthForm({ onSuccess, onClose, initialMode = 'login', className 
       {errors.general && <div className="mb-4 p-3 bg-destructive/20 border border-destructive/30 rounded-xl flex items-center gap-2"><AlertTriangle className="h-4 w-4 text-destructive"/><span className="text-destructive text-sm">{errors.general}</span></div>}
 
         <div className="text-center mb-8">
-        <h2 id="auth-title" className="text-2xl font-bold mb-2">{authMode === 'login' ? 'Bienvenue' : authMode === 'reset' ? 'Réinitialiser le mot de passe' : 'Créer un compte'}</h2>
-        <p className="text-muted-foreground">{authMode === 'login' ? 'Connectez-vous à votre compte' : authMode === 'reset' ? 'Récupérez l&apos;accès à votre compte' : 'Créez un nouveau compte'}</p>
+        <h2 id="auth-title" className="text-2xl font-bold mb-2">{getAuthTitle()}</h2>
+        <p className="text-muted-foreground">{getAuthDescription()}</p>
       </div>
 
       {authMode !== 'reset' && (
@@ -416,7 +481,7 @@ export function AuthForm({ onSuccess, onClose, initialMode = 'login', className 
 
       {authMode !== 'reset' && registrationStep === 'details' && (
         <div className="text-center mt-6">
-          <p className="text-muted-foreground text-sm  ">{authMode === 'login' ? "Vous n&apos;avez pas de compte ? " : 'Vous avez déjà un compte ? '}<button type="button" onClick={() => setAuthMode(authMode === 'login' ? 'signup' : 'login')} className="text-primary font-medium cursor-pointer">{authMode === 'login' ? "S&apos;inscrire" : 'Se connecter'}</button></p>
+          <p className="text-muted-foreground text-sm">{getToggleAuthModeText()}<button type="button" onClick={() => setAuthMode(getToggleAuthMode())} className="text-primary font-medium cursor-pointer">{getToggleAuthModeButtonText()}</button></p>
         </div>
       )}
     </dialog>
