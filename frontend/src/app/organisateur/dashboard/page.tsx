@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { CheckSquare, DollarSign, Store, Users } from "lucide-react";
+import { CircleStar, IdCardLanyard, SquareCheckBig, Users } from "lucide-react";
 import {
   type DashboardActivity,
   type DashboardStat,
@@ -124,9 +124,9 @@ const userEventRows: UserEventRow[] = [
 ];
 
 const channelRows: ChannelRow[] = [
-  { channel_id: 1, event_id: 1, channel_name: "Channel 1", isClosed: false, channel_created_at: "2026-01-01T00:00:00Z", channel_modified_at: "2026-01-01T00:00:00Z" },
-  { channel_id: 2, event_id: 1, channel_name: "Channel 2", isClosed: false, channel_created_at: "2026-01-01T00:00:00Z", channel_modified_at: "2026-01-01T00:00:00Z" },
-  { channel_id: 3, event_id: 1, channel_name: "Channel 3", isClosed: false, channel_created_at: "2026-01-01T00:00:00Z", channel_modified_at: "2026-01-01T00:00:00Z" },
+  { channel_id: 1, event_id: 1, channel_name: "Team 1", isClosed: false, channel_created_at: "2026-01-01T00:00:00Z", channel_modified_at: "2026-01-01T00:00:00Z" },
+  { channel_id: 2, event_id: 1, channel_name: "Team 2", isClosed: false, channel_created_at: "2026-01-01T00:00:00Z", channel_modified_at: "2026-01-01T00:00:00Z" },
+  { channel_id: 3, event_id: 1, channel_name: "Team 3", isClosed: false, channel_created_at: "2026-01-01T00:00:00Z", channel_modified_at: "2026-01-01T00:00:00Z" },
 ];
 
 const registrationRows: RegistrationRow[] = [
@@ -171,11 +171,14 @@ export default function OrganizerDashboardPage() {
     ).length;
 
     const pendingTasks = taskRows.filter((row) => row.task_status === "open").length;
-    const doneTasks = taskRows.filter((row) => row.task_status === "validated").length;
-    const usedBudget = taskRows
-      .filter((row) => row.task_status === "validated")
-      .reduce((sum, row) => sum + row.task_budget, 0);
-    const totalBudget = taskRows.reduce((sum, row) => sum + row.task_budget, 0);
+    const staffTotal = userEventRows.length;
+    const completedTasks = taskRows.filter((row) => row.task_status === "validated").length;
+    const ratingValue = eventRegistrations.length > 0
+      ? (3 + (confirmedCount / eventRegistrations.length) * 2).toFixed(1)
+      : "0.0";
+    const ratingPercentage = eventRegistrations.length > 0
+      ? Math.round((confirmedCount / eventRegistrations.length) * 100)
+      : 0;
 
     return [
       {
@@ -186,24 +189,24 @@ export default function OrganizerDashboardPage() {
         color: "from-cyan-400 to-cyan-500",
       },
       {
-        label: "Taches en attente",
-        value: String(pendingTasks),
-        subtext: `${doneTasks} completees`,
-        icon: CheckSquare,
-        color: "from-blue-400 to-blue-500",
-      },
-      {
-        label: "Budget utilise",
-        value: `${totalBudget > 0 ? Math.round((usedBudget / totalBudget) * 100) : 0}%`,
-        subtext: `${usedBudget.toLocaleString("fr-FR")}EUR sur ${totalBudget.toLocaleString("fr-FR")}EUR`,
-        icon: DollarSign,
+        label: "Rating",
+        value: `${ratingValue}/5`,
+        subtext: `${ratingPercentage}% des invites ont notes`,
+        icon: CircleStar,
         color: "from-sky-400 to-sky-500",
       },
       {
-        label: "Prestataires",
-        value: String(channelRows.length),
-        subtext: `${channelRows.filter((row) => !row.isClosed).length} actifs`,
-        icon: Store,
+        label: "Staff totale",
+        value: String(staffTotal),
+        subtext: `${staffTotal} managers de l'evenement`,
+        icon: IdCardLanyard,
+        color: "from-blue-400 to-blue-500",
+      },
+      {
+        label: "Taches en attente",
+        value: String(pendingTasks),
+        subtext: `${completedTasks} completees`,
+        icon: SquareCheckBig,
         color: "from-cyan-500 to-blue-500",
       },
     ];
@@ -268,37 +271,30 @@ export default function OrganizerDashboardPage() {
     const acceptedRegistrations = registrationRows.filter(
       (row) => row.registration_status === "accepted"
     ).length;
-    const totalBudget = taskRows.reduce((sum, row) => sum + row.task_budget, 0);
-    const usedBudget = taskRows
-      .filter((row) => row.task_status === "validated")
-      .reduce((sum, row) => sum + row.task_budget, 0);
+    const activeChannels = channelRows.filter((row) => !row.isClosed).length;
 
     const planningPercent = taskRows.length > 0 ? Math.round((completedTasks / taskRows.length) * 100) : 0;
     const registrationPercent =
       registrationRows.length > 0
         ? Math.round((acceptedRegistrations / registrationRows.length) * 100)
         : 0;
-    const budgetPercent = totalBudget > 0 ? Math.round((usedBudget / totalBudget) * 100) : 0;
-
-    const planningWidth = `w-[${Math.min(100, Math.max(0, planningPercent))}%]`;
-    const registrationWidth = `w-[${Math.min(100, Math.max(0, registrationPercent))}%]`;
-    const budgetWidth = `w-[${Math.min(100, Math.max(0, budgetPercent))}%]`;
+    const equipsPercent = channelRows.length > 0 ? Math.round((activeChannels / channelRows.length) * 100) : 0;
 
     return [
       {
         label: "Planification generale",
         value: `${planningPercent}%`,
-        widthClass: planningWidth,
+        widthPercent: planningPercent,
       },
       {
         label: "Confirmation des invites",
         value: `${registrationPercent}%`,
-        widthClass: registrationWidth,
+        widthPercent: registrationPercent,
       },
       {
-        label: "Budget",
-        value: `${budgetPercent}%`,
-        widthClass: budgetWidth,
+        label: "Equipes en place",
+        value: `${equipsPercent}%`,
+        widthPercent: equipsPercent,
       },
     ];
   }, []);

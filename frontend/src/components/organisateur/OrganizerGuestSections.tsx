@@ -1,8 +1,9 @@
 import {
+  CircleCheckBig,
   CheckCircle,
+  Clock3,
   Mail,
   Plus,
-  ShieldCheck,
   Search,
   Trash2,
   XCircle,
@@ -262,21 +263,27 @@ export function GuestManagementList({
                 )}
 
                 {guest.status === "participant_pending" && (
-                  <span className="rounded-lg bg-amber-100 px-3 py-1 text-sm text-amber-700">
-                    En attente
+                  <span className="rounded-lg bg-gray-100 px-3 py-1 text-sm text-gray-700">
+                    <span className="inline-flex items-center gap-1">
+                      <Clock3 className="h-4 w-4" />
+                      En attente
+                    </span>
                   </span>
                 )}
 
                 {guest.status === "participant_accepted" && (
                   <span className="rounded-lg bg-green-100 px-3 py-1 text-sm text-green-700">
-                    Confirme
+                    <span className="inline-flex items-center gap-1">
+                      <CircleCheckBig className="h-4 w-4" />
+                      Confirmé
+                    </span>
                   </span>
                 )}
 
                 {guest.status === "guest_accepted" && (
                   <span className="rounded-lg bg-green-100 px-3 py-1 text-sm text-green-700">
                     <span className="inline-flex items-center gap-1">
-                      <ShieldCheck className="h-4 w-4" />
+                      <CircleCheckBig className="h-4 w-4" />
                       Accepté
                     </span>
                   </span>
@@ -291,11 +298,9 @@ export function GuestManagementList({
                   </span>
                 )}
 
-                {guest.source !== "participant" && (
-                  <button onClick={() => onDeleteGuest(guest.id)} className="p-2 text-gray-400 transition-colors hover:text-red-500">
-                    <Trash2 className="h-4 w-4" />
-                  </button>
-                )}
+                <button onClick={() => onDeleteGuest(guest.id)} className="p-2 text-gray-400 transition-colors hover:text-red-500">
+                  <Trash2 className="h-4 w-4" />
+                </button>
               </div>
             </div>
           </div>
