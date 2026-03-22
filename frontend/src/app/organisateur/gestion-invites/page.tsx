@@ -150,6 +150,14 @@ export default function OrganizerGuestManagementPage() {
   };
 
   const handleDeleteGuest = (guestId: string) => {
+    const shouldDelete = window.confirm(
+      "Voulez-vous vraiment supprimer ce participant ?"
+    );
+
+    if (!shouldDelete) {
+      return;
+    }
+
     setGuests((prev) => prev.filter((guest) => guest.id !== guestId));
   };
 

@@ -32,7 +32,7 @@ export type DashboardActivity = {
 type ProgressItem = {
   label: string;
   value: string;
-  widthClass: string;
+  widthPercent: number;
 };
 
 export function OrganizerDashboardWelcome({
@@ -151,7 +151,10 @@ export function OrganizerDashboardProgress({
               <span className="font-medium text-cyan-600">{item.value}</span>
             </div>
             <div className="h-2 w-full rounded-full bg-gray-100">
-              <div className={`h-2 rounded-full bg-gradient-to-r from-cyan-400 to-blue-500 ${item.widthClass}`} />
+              <div
+                className="h-2 rounded-full bg-gradient-to-r from-cyan-400 to-blue-500"
+                style={{ width: `${Math.min(100, Math.max(0, item.widthPercent))}%` }}
+              />
             </div>
           </div>
         ))}
