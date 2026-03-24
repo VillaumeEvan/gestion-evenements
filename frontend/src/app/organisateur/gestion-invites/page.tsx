@@ -1,15 +1,12 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import {
-  GuestManagementAddForm,
-  type InviteFilter,
-  GuestManagementFilters,
-  GuestManagementHeader,
-  GuestManagementList,
-  GuestManagementStats,
-  type Guest,
-} from "@/components/organisateur/OrganizerGuestSections";
+import { GuestManagementAddForm } from "@/components/organisateur/guest-management/GuestManagementAddForm";
+import { GuestManagementFilters } from "@/components/organisateur/guest-management/GuestManagementFilters";
+import { GuestManagementHeader } from "@/components/organisateur/guest-management/GuestManagementHeader";
+import { GuestManagementList } from "@/components/organisateur/guest-management/GuestManagementList";
+import { GuestManagementStats } from "@/components/organisateur/guest-management/GuestManagementStats";
+import { type Guest, type InviteFilter } from "@/components/organisateur/guest-management/types";
 
 const initialGuests: Guest[] = [
   {
