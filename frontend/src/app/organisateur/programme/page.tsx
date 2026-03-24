@@ -1,13 +1,11 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import {
-  ProgrammeAddButton,
-  ProgrammeAddForm,
-  ProgrammeHeader,
-  ProgrammeTimeline,
-  type ScheduleItem,
-} from "@/components/organisateur/OrganizerProgrammeSections";
+import { ProgrammeAddButton } from "@/components/organisateur/programme/ProgrammeAddButton";
+import { ProgrammeAddForm } from "@/components/organisateur/programme/ProgrammeAddForm";
+import { ProgrammeHeader } from "@/components/organisateur/programme/ProgrammeHeader";
+import { ProgrammeTimeline } from "@/components/organisateur/programme/ProgrammeTimeline";
+import { type ScheduleItem } from "@/components/organisateur/programme/types";
 
 type ActivityRow = {
   activity_id: number;

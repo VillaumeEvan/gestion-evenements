@@ -2,15 +2,13 @@
 
 import { useMemo, useState } from "react";
 import { Settings, UserCheck, Users } from "lucide-react";
-import {
-  ChecklistAddButton,
-  ChecklistAddForm,
-  ChecklistHeader,
-  ChecklistProgress,
-  ChecklistStageTabs,
-  ChecklistTaskList,
-  type Task,
-} from "@/components/organisateur/OrganizerChecklistSections";
+import { ChecklistAddButton } from "@/components/organisateur/checklist/ChecklistAddButton";
+import { ChecklistAddForm } from "@/components/organisateur/checklist/ChecklistAddForm";
+import { ChecklistHeader } from "@/components/organisateur/checklist/ChecklistHeader";
+import { ChecklistProgress } from "@/components/organisateur/checklist/ChecklistProgress";
+import { ChecklistStageTabs } from "@/components/organisateur/checklist/ChecklistStageTabs";
+import { ChecklistTaskList } from "@/components/organisateur/checklist/ChecklistTaskList";
+import { type Task } from "@/components/organisateur/checklist/types";
 import { useOrganizerLayoutState } from "@/components/organisateur/OrganizerLayoutState";
 
 type TaskEnum = "open" | "cancelled" | "validated";

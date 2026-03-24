@@ -1,16 +1,16 @@
 import { useMemo } from "react";
 import { CircleStar, IdCardLanyard, SquareCheckBig, Users } from "lucide-react";
+import { OrganizerDashboardActivity } from "@/components/organisateur/dashboard/OrganizerDashboardActivity";
+import { OrganizerDashboardProgress } from "@/components/organisateur/dashboard/OrganizerDashboardProgress";
+import { OrganizerDashboardStats } from "@/components/organisateur/dashboard/OrganizerDashboardStats";
+import { OrganizerDashboardTasks } from "@/components/organisateur/dashboard/OrganizerDashboardTasks";
+import { OrganizerDashboardWelcome } from "@/components/organisateur/dashboard/OrganizerDashboardWelcome";
 import {
   type DashboardActivity,
   type DashboardStat,
   type DashboardTask,
   type OrganizerEvent,
-  OrganizerDashboardActivity,
-  OrganizerDashboardProgress,
-  OrganizerDashboardStats,
-  OrganizerDashboardTasks,
-  OrganizerDashboardWelcome,
-} from "@/components/organisateur/OrganizerDashboardSections";
+} from "@/components/organisateur/dashboard/types";
 
 type RequestEnum = "accepted" | "pending" | "refused";
 type TaskEnum = "open" | "cancelled" | "validated";
@@ -299,18 +299,7 @@ export default function OrganizerDashboardPage() {
     ];
   }, []);
 
-  const currentUserName = useMemo(() => {
-    const link = userEventRows.find(
-      (row) => row.user_uuid === activeUserRow.uuid && row.event_id === currentEventRow.event_id
-    );
-
-    if (!link) {
-      return activeUserRow.user_name;
-    }
-
-    const suffix = link.user_role === "manager" ? "(manager)" : "(member)";
-    return `${activeUserRow.user_name} ${suffix}`;
-  }, []);
+  const currentUserName = activeUserRow.user_name;
 
   return (
     <div className="space-y-6">
