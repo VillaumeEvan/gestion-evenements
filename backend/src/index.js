@@ -2,18 +2,26 @@ import express from "express";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import cookieParser from "cookie-parser";
-import dotenv from "dotenv";
+import "dotenv/config";
 import pgPromise from 'pg-promise';
+import { router as taskRoutes} from "./api-tasks.js";
 
-dotenv.config();
-
+// DATABASE CONNECTION
 const pgp = pgPromise();
 const db = pgp(process.env.DATABASE_URL);
 
+// API CONFIGURATION
 const app = express();
 
 app.use(express.json());
 app.use(cookieParser());
+
+const port = Number(process.env.PORT || 8080); 
+const host = process.env.HOST || "0.0.0.0";
+
+app.listen(port, host, () => {
+  console.log(`Backend running on http://${host}:${port}`);
+});
 
 const SECRET_KEY = process.env.JWT_SECRET || "1234"; // A MODIFIER
 
@@ -70,20 +78,24 @@ app.get("/health", (req, res) => {
   res.json({ ok: true, service: "backend", time: new Date().toISOString() });
 });
 
-const port = Number(process.env.PORT || 8081); 
-const host = process.env.HOST || "0.0.0.0";
-
-app.listen(port, host, () => {
-  console.log(`Backend running on http://${host}:${port}`);
-});
-
 app.get("/api/test-db", async (req, res) => {
   try {
     // On essaie de récupérer tous les utilisateurs
-    const data = await db.manyOrNone('SELECT * FROM "User";');
+    const data = await db.manyOrNone('SELECT * FROM User;');
     res.json({ message: "Connexion réussie !", nb_utilisateurs: data.length, data });
   } catch (error) {
     console.error("Erreur DB:", error);
     res.status(500).json({ error: "Impossible de contacter la base de données", details: error.message });
   }
 });
+
+
+app.use("/", taskRoutes)
+
+
+// ALL OTHER ROUTES
+app.all('*', (req, res) => {
+  res.status(404).send('404 - Page not found');
+});
+
+
