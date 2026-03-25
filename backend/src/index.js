@@ -3,12 +3,10 @@ import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import cookieParser from "cookie-parser";
 import "dotenv/config";
-import pgPromise from 'pg-promise';
+
+import { db } from "./db.js";
 import { router as taskRoutes} from "./api-tasks.js";
 
-// DATABASE CONNECTION
-const pgp = pgPromise();
-const db = pgp(process.env.DATABASE_URL);
 
 // API CONFIGURATION
 const app = express();
