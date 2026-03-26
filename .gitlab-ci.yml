@@ -67,4 +67,4 @@ deploy_vm:
     - ssh-keyscan -H "$VM_HOST" >> ~/.ssh/known_hosts
   script:
     - rsync -az --delete ./ $VM_USER@$VM_HOST:$DEPLOY_PATH
-    - ssh $VM_USER@$VM_HOST "cd $DEPLOY_PATH && (cd backend && npm ci --no-audit --no-fund) && (cd frontend && npm ci --no-audit --no-fund && npm run build) && sudo -n /usr/bin/systemctl restart mif10-backend mif10-frontend"
+    - ssh $VM_USER@$VM_HOST "cd $DEPLOY_PATH && (cd backend && npm ci --no-audit --no-fund) && (cd frontend && npm install --no-audit --no-fund && npm install --no-save lightningcss-linux-x64-gnu @tailwindcss/oxide-linux-x64-gnu && npm run build) && sudo -n /usr/bin/systemctl restart mif10-backend mif10-frontend"
