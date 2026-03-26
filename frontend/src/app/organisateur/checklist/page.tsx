@@ -1,7 +1,8 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Settings, UserCheck, Users } from "lucide-react";
+import { useOrganizerAuth } from "@/components/organisateur/auth/OrganizerAuthState";
 import { ChecklistAddButton } from "@/components/organisateur/checklist/ChecklistAddButton";
 import { ChecklistAddForm } from "@/components/organisateur/checklist/ChecklistAddForm";
 import { ChecklistHeader } from "@/components/organisateur/checklist/ChecklistHeader";
@@ -192,6 +193,9 @@ const initialChannelTeamRows: Array<{
 
 export default function OrganizerChecklistPage() {
   const { sidebarOpen } = useOrganizerLayoutState();
+  const {
+    session: { role, accessibleChannelIds },
+  } = useOrganizerAuth();
   const [taskRows, setTaskRows] = useState<TaskRow[]>(initialTaskRows);
   const [channelRows, setChannelRows] = useState<ChannelRow[]>(initialChannelRows);
   const [channelTeamRows, setChannelTeamRows] = useState(initialChannelTeamRows);
@@ -215,10 +219,31 @@ export default function OrganizerChecklistPage() {
     [channelRows]
   );
 
-  const selectedChannel = useMemo(
-    () => channelsForEvent.find((channel) => channel.channel_id === selectedChannelId) ?? channelsForEvent[0],
-    [channelsForEvent, selectedChannelId]
+  const canManageAllChannels = role === "event_manager";
+  const canManageTasks = role === "event_manager" || role === "channel_chief";
+  const canManageChannelSettings = role === "event_manager";
+
+  const accessibleChannelRows = useMemo(
+    () =>
+      channelsForEvent.filter(
+        (channel) =>
+          canManageAllChannels || accessibleChannelIds.includes(channel.channel_id)
+      ),
+    [accessibleChannelIds, canManageAllChannels, channelsForEvent]
   );
+
+  const selectedChannel = useMemo(
+    () =>
+      accessibleChannelRows.find((channel) => channel.channel_id === selectedChannelId) ??
+      accessibleChannelRows[0],
+    [accessibleChannelRows, selectedChannelId]
+  );
+
+  useEffect(() => {
+    if (!selectedChannel && accessibleChannelRows[0]) {
+      setSelectedChannelId(accessibleChannelRows[0].channel_id);
+    }
+  }, [accessibleChannelRows, selectedChannel]);
 
   const selectedTeam = useMemo(
     () => channelTeamRows.find((row) => row.channel_id === selectedChannel?.channel_id),
@@ -287,10 +312,18 @@ export default function OrganizerChecklistPage() {
   };
 
   const handleDeleteTask = (taskId: string) => {
+    if (!canManageTasks) {
+      return;
+    }
+
     setTaskRows((prev) => prev.filter((task) => String(task.task_id) !== taskId));
   };
 
   const handleAddTask = (e: React.FormEvent) => {
+    if (!canManageTasks) {
+      return;
+    }
+
     e.preventDefault();
     const nowIso = new Date().toISOString();
     const nextTaskId = Date.now();
@@ -300,7 +333,7 @@ export default function OrganizerChecklistPage() {
       after: "Post-evenement",
     };
     const fallbackChannelId =
-      channelsForEvent.find(
+      accessibleChannelRows.find(
         (channel) => channel.channel_name === stageNameById[activeStage]
       )?.channel_id ?? 1;
 
@@ -331,6 +364,10 @@ export default function OrganizerChecklistPage() {
   };
 
   const handleCreateChannel = (e: React.FormEvent) => {
+    if (!canManageChannelSettings) {
+      return;
+    }
+
     e.preventDefault();
     const trimmedName = newChannelName.trim();
 
@@ -364,6 +401,10 @@ export default function OrganizerChecklistPage() {
   };
 
   const handleChefChange = (chefUuid: string) => {
+    if (!canManageChannelSettings) {
+      return;
+    }
+
     if (!selectedChannel) {
       return;
     }
@@ -391,6 +432,10 @@ export default function OrganizerChecklistPage() {
   };
 
   const handleMemberToggle = (memberUuid: string) => {
+    if (!canManageChannelSettings) {
+      return;
+    }
+
     if (!selectedChannel) {
       return;
     }
@@ -425,33 +470,41 @@ export default function OrganizerChecklistPage() {
     });
   };
 
+  const showChannelListAside =
+    canManageAllChannels || accessibleChannelRows.length > 1;
+
   return (
-    <div className="xl:flex xl:min-h-[calc(100vh-73px)]">
-      <aside
-        className={`fixed left-16 top-[73px] z-30 h-[calc(100vh-73px)] overflow-y-auto border-r border-cyan-100 bg-white transition-all duration-300 xl:sticky xl:left-0 xl:top-0 xl:h-[calc(100vh-73px)] xl:shrink-0 ${
-          sidebarOpen
-            ? "block w-72 translate-x-0 xl:w-72"
-            : "hidden -translate-x-full xl:block xl:w-0 xl:border-r-0"
-        }`}
-      >
+    <div
+      className={showChannelListAside ? "xl:flex xl:min-h-[calc(100vh-73px)]" : "min-h-[calc(100vh-73px)]"}
+    >
+      {showChannelListAside && (
+        <aside
+          className={`fixed left-16 top-[73px] z-30 h-[calc(100vh-73px)] overflow-y-auto border-r border-cyan-100 bg-white transition-all duration-300 xl:sticky xl:left-0 xl:top-0 xl:h-[calc(100vh-73px)] xl:shrink-0 ${
+            sidebarOpen
+              ? "block w-72 translate-x-0 xl:w-72"
+              : "hidden -translate-x-full xl:block xl:w-0 xl:border-r-0"
+          }`}
+        >
         <div className="flex items-center justify-between px-4 py-4">
           <p className="text-sm font-semibold text-gray-900">Channels</p>
-          <button
-            type="button"
-            onClick={() => setShowChannelSettings((prev) => !prev)}
-            className={`rounded-lg p-2 transition-colors ${
-              showChannelSettings
-                ? "bg-cyan-100 text-cyan-700"
-                : "text-gray-500 hover:bg-cyan-50 hover:text-cyan-700"
-            }`}
-            title="Parametres channels"
-          >
-            <Settings className="h-4 w-4" />
-          </button>
+          {canManageChannelSettings && (
+            <button
+              type="button"
+              onClick={() => setShowChannelSettings((prev) => !prev)}
+              className={`rounded-lg p-2 transition-colors ${
+                showChannelSettings
+                  ? "bg-cyan-100 text-cyan-700"
+                  : "text-gray-500 hover:bg-cyan-50 hover:text-cyan-700"
+              }`}
+              title="Parametres channels"
+            >
+              <Settings className="h-4 w-4" />
+            </button>
+          )}
         </div>
 
         <nav className="space-y-1 px-2 pb-3">
-          {channelsForEvent.map((channel) => {
+          {accessibleChannelRows.map((channel) => {
             const count = taskRows.filter((task) => task.channel_id === channel.channel_id).length;
             const active = channel.channel_id === selectedChannel?.channel_id;
 
@@ -475,7 +528,7 @@ export default function OrganizerChecklistPage() {
           })}
         </nav>
 
-        {showChannelSettings && selectedChannel && (
+        {canManageChannelSettings && showChannelSettings && selectedChannel && (
           <div className="space-y-3 border-t border-cyan-100 px-4 py-4 text-xs text-gray-700">
             <form onSubmit={handleCreateChannel} className="space-y-2">
               <p className="text-sm font-semibold text-gray-900">Creer un channel</p>
@@ -534,10 +587,17 @@ export default function OrganizerChecklistPage() {
           </div>
         )}
       </aside>
+      )}
 
       <div className="w-full p-4 sm:p-6 lg:p-8">
         <div className="mx-auto max-w-7xl space-y-6">
           <ChecklistHeader />
+
+          {!selectedChannel && (
+            <div className="rounded-xl border border-cyan-100 bg-white p-6 text-sm text-gray-700 shadow-sm">
+              Vous n'avez acces a aucun channel pour le moment.
+            </div>
+          )}
 
           {selectedChannel && (
             <div className="rounded-xl border border-cyan-100 bg-white p-4 shadow-sm">
@@ -563,9 +623,11 @@ export default function OrganizerChecklistPage() {
 
           <ChecklistProgress completedCount={completedCount} totalCount={totalCount} />
 
-          {!showAddForm && <ChecklistAddButton onClick={() => setShowAddForm(true)} />}
+          {canManageTasks && !showAddForm && (
+            <ChecklistAddButton onClick={() => setShowAddForm(true)} />
+          )}
 
-          {showAddForm && (
+          {canManageTasks && showAddForm && (
             <ChecklistAddForm
               newTask={newTask}
               onTitleChange={(value) => setNewTask((prev) => ({ ...prev, title: value }))}
@@ -587,6 +649,8 @@ export default function OrganizerChecklistPage() {
             tasks={filteredTasks}
             onToggleComplete={handleToggleComplete}
             onDeleteTask={handleDeleteTask}
+            canToggle
+            canDelete={canManageTasks}
           />
         </div>
       </div>
