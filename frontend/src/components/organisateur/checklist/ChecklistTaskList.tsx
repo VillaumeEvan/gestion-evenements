@@ -6,10 +6,14 @@ export function ChecklistTaskList({
   tasks,
   onToggleComplete,
   onDeleteTask,
+  canToggle = true,
+  canDelete = true,
 }: Readonly<{
   tasks: Task[];
   onToggleComplete: (taskId: string) => void;
   onDeleteTask: (taskId: string) => void;
+  canToggle?: boolean;
+  canDelete?: boolean;
 }>) {
   return (
     <div className="space-y-3">
@@ -31,6 +35,7 @@ export function ChecklistTaskList({
                   type="checkbox"
                   checked={task.completed}
                   onChange={() => onToggleComplete(task.id)}
+                  disabled={!canToggle}
                   className="mt-1 h-5 w-5 rounded text-cyan-500 focus:ring-cyan-500"
                 />
                 <div className="flex-1">
@@ -66,12 +71,14 @@ export function ChecklistTaskList({
                   </div>
                 </div>
 
-                <button
-                  onClick={() => onDeleteTask(task.id)}
-                  className="p-2 text-gray-400 transition-colors hover:text-red-500"
-                >
-                  <Trash2 className="h-4 w-4" />
-                </button>
+                {canDelete && (
+                  <button
+                    onClick={() => onDeleteTask(task.id)}
+                    className="p-2 text-gray-400 transition-colors hover:text-red-500"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                )}
               </div>
             </div>
           );

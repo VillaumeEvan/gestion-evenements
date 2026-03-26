@@ -1,4 +1,10 @@
+import Link from "next/link";
 import { Bell, Calendar, LogOut, Menu, X } from "lucide-react";
+import {
+  getRoleLabel,
+  useOrganizerAuth,
+} from "./auth/OrganizerAuthState";
+import { useOrganizerNotifications } from "./notifications/useOrganizerNotifications";
 
 type OrganizerTopbarProps = {
   sidebarOpen: boolean;
@@ -9,6 +15,18 @@ export function OrganizerTopbar({
   sidebarOpen,
   onToggleSidebar,
 }: Readonly<OrganizerTopbarProps>) {
+  const {
+    session: { userId, userName, role },
+  } = useOrganizerAuth();
+  const {
+    items,
+    unreadCount,
+    isLoading,
+    error,
+    markAllAsRead,
+    refresh,
+  } = useOrganizerNotifications(userId);
+
   return (
     <header className="sticky top-0 z-40 border-b border-cyan-100 bg-white">
       <div className="px-4 py-4 sm:px-6 lg:px-8">
@@ -38,7 +56,15 @@ export function OrganizerTopbar({
           </div>
 
           <div className="flex items-center gap-3">
-            <details className="relative">
+            <details
+              className="relative"
+              onToggle={(event) => {
+                const target = event.currentTarget;
+                if (target.open && unreadCount > 0) {
+                  markAllAsRead();
+                }
+              }}
+            >
               <summary
                 className="group list-none rounded-lg p-2 transition-colors hover:bg-cyan-50 cursor-pointer"
                 title="Notifications"
@@ -46,34 +72,77 @@ export function OrganizerTopbar({
               >
                 <div className="relative">
                   <Bell className="h-5 w-5 text-gray-400 group-hover:text-cyan-600" />
-                  <span className="absolute -right-1 -top-1 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-semibold text-white">
-                    3
-                  </span>
+                  {unreadCount > 0 && (
+                    <span className="absolute -right-1 -top-1 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-semibold text-white">
+                      {unreadCount}
+                    </span>
+                  )}
                 </div>
               </summary>
 
               <div className="absolute right-0 mt-2 w-72 rounded-xl border border-cyan-100 bg-white p-3 shadow-xl">
-                <p className="mb-2 text-sm font-semibold text-gray-900">Notifications</p>
-                <div className="space-y-2">
-                  <div className="rounded-lg bg-cyan-50 p-2">
-                    <p className="text-xs font-medium text-gray-800">3 invites en attente</p>
-                    <p className="text-[11px] text-gray-500">Il y a 20 min</p>
-                  </div>
-                  <div className="rounded-lg bg-gray-50 p-2">
-                    <p className="text-xs font-medium text-gray-800">Checklist: 2 taches en retard</p>
-                    <p className="text-[11px] text-gray-500">Il y a 1 h</p>
-                  </div>
-                  <div className="rounded-lg bg-gray-50 p-2">
-                    <p className="text-xs font-medium text-gray-800">Rappel programme a 18:00</p>
-                    <p className="text-[11px] text-gray-500">Aujourd'hui</p>
+                <div className="mb-2 flex items-center justify-between">
+                  <p className="text-sm font-semibold text-gray-900">Notifications</p>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={refresh}
+                      className="text-[11px] font-medium text-cyan-700 hover:underline"
+                    >
+                      Rafraichir
+                    </button>
                   </div>
                 </div>
+
+                {isLoading && (
+                  <p className="rounded-lg bg-gray-50 p-2 text-xs text-gray-600">
+                    Chargement des notifications...
+                  </p>
+                )}
+
+                {!isLoading && error && (
+                  <p className="rounded-lg bg-rose-50 p-2 text-xs text-rose-700">
+                    {error}
+                  </p>
+                )}
+
+                {!isLoading && !error && items.length === 0 && (
+                  <p className="rounded-lg bg-gray-50 p-2 text-xs text-gray-600">
+                    Aucune notification.
+                  </p>
+                )}
+
+                {!isLoading && !error && items.length > 0 && (
+                  <div className="space-y-2">
+                    {items.map((item) => {
+                      const cardClasses = item.read ? "bg-gray-50" : "bg-cyan-50";
+                      return (
+                        <Link
+                          key={item.id}
+                          href={item.targetUrl ?? "/organisateur/checklist"}
+                          className={`block rounded-lg p-2 transition-colors hover:bg-cyan-100 ${cardClasses}`}
+                        >
+                          <p className="text-xs font-semibold text-gray-800">{item.title}</p>
+                          <p className="mt-0.5 text-xs text-gray-700">{item.body}</p>
+                          <p className="mt-1 text-[11px] text-gray-500">
+                            {new Date(item.createdAt).toLocaleString("fr-FR", {
+                              hour: "2-digit",
+                              minute: "2-digit",
+                              day: "2-digit",
+                              month: "2-digit",
+                            })}
+                          </p>
+                        </Link>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
             </details>
 
             <div className="hidden text-right sm:block">
-              <p className="text-sm font-medium text-gray-900">Nom Utilisateur</p>
-              <p className="text-xs text-gray-500">Organisateur</p>
+              <p className="text-sm font-medium text-gray-900">{userName}</p>
+              <p className="text-xs text-gray-500">{getRoleLabel(role)}</p>
             </div>
             <button
               className="group rounded-lg p-2 transition-colors hover:bg-red-50"

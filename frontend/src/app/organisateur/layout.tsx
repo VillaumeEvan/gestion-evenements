@@ -1,7 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import {
+  MOCK_ORGANIZER_SESSION,
+  OrganizerAuthProvider,
+} from "@/components/organisateur/auth/OrganizerAuthState";
 import { OrganizerSidebar } from "@/components/organisateur/OrganizerSidebar";
 import { OrganizerLayoutStateProvider } from "@/components/organisateur/OrganizerLayoutState";
 import { OrganizerTopbar } from "@/components/organisateur/OrganizerTopbar";
@@ -13,6 +17,10 @@ export default function OrganisateurLayout({
 }>) {
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const pathname = usePathname();
+  const router = useRouter();
+  const session = MOCK_ORGANIZER_SESSION;
+  const isEventManager = session.role === "event_manager";
+  const showGlobalSidebar = isEventManager;
   const isChecklistRoute = pathname.startsWith("/organisateur/checklist");
   const compactSidebar = isChecklistRoute;
 
@@ -35,38 +43,48 @@ export default function OrganisateurLayout({
     };
   }, []);
 
+  useEffect(() => {
+    if (!isEventManager && !isChecklistRoute) {
+      router.replace("/organisateur/checklist");
+    }
+  }, [isChecklistRoute, isEventManager, router]);
+
   return (
-    <div className="min-h-screen bg-gradient-to-br from-cyan-50 via-sky-50 to-blue-50">
-      <OrganizerTopbar
-        sidebarOpen={sidebarOpen}
-        onToggleSidebar={() => setSidebarOpen((prev) => !prev)}
-      />
-
-      <div className="flex">
-        <OrganizerSidebar
+    <OrganizerAuthProvider value={{ session }}>
+      <div className="min-h-screen bg-gradient-to-br from-cyan-50 via-sky-50 to-blue-50">
+        <OrganizerTopbar
           sidebarOpen={sidebarOpen}
-          onNavigateMobile={() => setSidebarOpen(false)}
-          compact={compactSidebar}
+          onToggleSidebar={() => setSidebarOpen((prev) => !prev)}
         />
 
-        <main className={`flex-1 ${isChecklistRoute ? "p-0" : "p-4 sm:p-6 lg:p-8"}`}>
-          <OrganizerLayoutStateProvider
-            value={{
-              sidebarOpen,
-              setSidebarOpen: (value) => setSidebarOpen(value),
-            }}
-          >
-            <div className={isChecklistRoute ? "" : "mx-auto max-w-7xl"}>{children}</div>
-          </OrganizerLayoutStateProvider>
-        </main>
+        <div className="flex">
+          {showGlobalSidebar && (
+            <OrganizerSidebar
+              sidebarOpen={sidebarOpen}
+              onNavigateMobile={() => setSidebarOpen(false)}
+              compact={compactSidebar}
+            />
+          )}
+
+          <main className={`flex-1 ${isChecklistRoute ? "p-0" : "p-4 sm:p-6 lg:p-8"}`}>
+            <OrganizerLayoutStateProvider
+              value={{
+                sidebarOpen,
+                setSidebarOpen: (value) => setSidebarOpen(value),
+              }}
+            >
+              <div className={isChecklistRoute ? "" : "mx-auto max-w-7xl"}>{children}</div>
+            </OrganizerLayoutStateProvider>
+          </main>
+        </div>
+
+        {showGlobalSidebar && sidebarOpen && (
+          <div
+            className="fixed inset-0 z-20 bg-black/20 lg:hidden"
+            onClick={() => setSidebarOpen(false)}
+          />
+        )}
       </div>
-
-      {sidebarOpen && (
-        <div
-          className="fixed inset-0 z-20 bg-black/20 lg:hidden"
-          onClick={() => setSidebarOpen(false)}
-        />
-      )}
-    </div>
+    </OrganizerAuthProvider>
   );
 }
