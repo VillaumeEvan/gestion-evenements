@@ -455,7 +455,7 @@ export function AuthForm({ onSuccess, onClose, initialMode = 'login', className 
         'cursor-pointer w-full bg-primary text-primary-foreground py-4 rounded-2xl font-bold text-lg shadow-xl shadow-primary/20',
         'transition-all duration-300 hover:scale-[1.02] active:scale-[0.98] hover:shadow-primary/30'
       )}>
-        Commencer l'aventure
+        Commencer l&apos;aventure
       </button>
     </div>
   );
@@ -616,7 +616,7 @@ export function AuthForm({ onSuccess, onClose, initialMode = 'login', className 
             )} 
             type="button"
           >
-            S'inscrire
+            S&apos;inscrire
           </button>
         </div>
       )}

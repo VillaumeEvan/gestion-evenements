@@ -26,7 +26,7 @@ export default function ChooseJourney() {
               Élever le monde des <br className="hidden md:block"/><span className="text-blue-600 italic">expériences événementielles.</span>
             </h1>
             <p className="text-slate-500 text-lg md:text-xl max-w-2xl mx-auto font-light leading-relaxed">
-              Un pont harmonieux entre vision et réalité. Choisissez votre perspective pour commencer l'aventure.
+              Un pont harmonieux entre vision et réalité. Choisissez votre perspective pour commencer l&apos;aventure.
             </p>
           </div>
           {/* Role Cards */}
@@ -77,7 +77,7 @@ export default function ChooseJourney() {
                   </div>
                   <div className="flex items-center gap-4 group">
                     <div className="w-1.5 h-1.5 rounded-full bg-slate-500 group-hover:bg-blue-600 group-hover:scale-150 transition-all"></div>
-                    <span className="text-sm text-slate-900/80 font-medium">Pass d'entrée en un clic</span>
+                    <span className="text-sm text-slate-900/80 font-medium">Pass d&apos;entrée en un clic</span>
                   </div>
                   <div className="flex items-center gap-4 group">
                     <div className="w-1.5 h-1.5 rounded-full bg-slate-500 group-hover:bg-blue-600 group-hover:scale-150 transition-all"></div>

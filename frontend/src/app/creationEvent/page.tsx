@@ -4,11 +4,11 @@ import { EventCreationForm } from '@/components/event-creation-form';
 import Navbar from '@/components/navbar';
 
 export default function Form3Page() {
-  const handleSubmit = (data: any) => {
+  const handleSubmit = (data: Record<string, unknown>) => {
     console.log('Form submitted:', data);
   };
 
-  const handleSaveDraft = (data: any) => {
+  const handleSaveDraft = (data: Record<string, unknown>) => {
     console.log('Draft saved:', data);
   };
 

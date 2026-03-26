@@ -61,7 +61,7 @@ interface EventCreationFormProps {
   readonly onSubmit?: (data: EventFormData) => void
 }
 
-interface EventFormData {
+export interface EventFormData {
   readonly name: string
   readonly eventStart: string
   readonly eventEnd: string
@@ -112,14 +112,14 @@ export function EventCreationForm({ onClose, onSaveDraft, onSubmit }: EventCreat
 
           {/* Form Body */}
           <div className="ecf-form-body">
-            <h2 className="ecf-form-heading">Creation d'un événement</h2>
+            <h2 className="ecf-form-heading">Creation d&apos;un événement</h2>
 
             <div className="ecf-form-layout">
               {/* Left Column */}
               <div className="ecf-form-left">
                 {/* Event Name */}
                 <div className="ecf-field">
-                  <label htmlFor="event-name" className="field-label">NOM DE L'EVENEMENT</label>
+                  <label htmlFor="event-name" className="field-label">NOM DE L&apos;EVENEMENT</label>
                   <input
                     id="event-name"
                     type="text"

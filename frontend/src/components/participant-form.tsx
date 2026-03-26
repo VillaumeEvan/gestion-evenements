@@ -83,7 +83,7 @@ export default function ParticipantForm() {
 
           {/* Form Body */}
           <form onSubmit={handleSubmit} className="form-body">
-            <h3 className="form-heading">Formulaire d'inscription</h3>
+            <h3 className="form-heading">Formulaire d&apos;inscription</h3>
 
             {/* Email */}
             <div className="field-group">
