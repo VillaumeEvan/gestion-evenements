@@ -27,14 +27,14 @@ export function GuestManagementFilters({
             placeholder="Rechercher par nom ou email..."
             value={searchTerm}
             onChange={(e) => onSearchChange(e.target.value)}
-            className="w-full rounded-lg border border-gray-200 py-2 pl-10 pr-4 focus:outline-none focus:ring-2 focus:ring-cyan-500"
+            className="w-full rounded-lg text-gray-700 border border-gray-200 py-2 pl-10 pr-4 focus:outline-none focus:ring-2 focus:ring-cyan-500"
           />
         </div>
         <div className="flex gap-2">
           <select
             value={filterStatus}
             onChange={(e) => onFilterChange(e.target.value as InviteFilter)}
-            className="rounded-lg border border-gray-200 px-4 py-2 focus:outline-none focus:ring-2 focus:ring-cyan-500"
+            className="rounded-lg text-gray-700 border border-gray-200 px-4 py-2 focus:outline-none focus:ring-2 focus:ring-cyan-500"
           >
             <option value="all">Tous</option>
             <option value="participants">Participants</option>

@@ -29,7 +29,7 @@ export function ChecklistAddForm({
             required
             value={newTask.title}
             onChange={(e) => onTitleChange(e.target.value)}
-            className="w-full rounded-lg border border-gray-200 px-4 py-2 focus:outline-none focus:ring-2 focus:ring-cyan-500"
+            className="w-full rounded-lg text-gray-700 border border-gray-200 px-4 py-2 focus:outline-none focus:ring-2 focus:ring-cyan-500"
             placeholder="Nom de la tache"
           />
         </div>
@@ -38,7 +38,7 @@ export function ChecklistAddForm({
           <textarea
             value={newTask.description}
             onChange={(e) => onDescriptionChange(e.target.value)}
-            className="w-full rounded-lg border border-gray-200 px-4 py-2 focus:outline-none focus:ring-2 focus:ring-cyan-500"
+            className="w-full rounded-lg text-gray-700 border border-gray-200 px-4 py-2 focus:outline-none focus:ring-2 focus:ring-cyan-500"
             rows={2}
             placeholder="Details supplementaires"
           />
@@ -50,7 +50,7 @@ export function ChecklistAddForm({
               type="date"
               value={newTask.dueDate}
               onChange={(e) => onDueDateChange(e.target.value)}
-              className="w-full rounded-lg border border-gray-200 px-4 py-2 focus:outline-none focus:ring-2 focus:ring-cyan-500"
+              className="w-full rounded-lg text-gray-700 border border-gray-200 px-4 py-2 focus:outline-none focus:ring-2 focus:ring-cyan-500"
             />
           </div>
           <div>
@@ -61,7 +61,7 @@ export function ChecklistAddForm({
               step="1"
               value={newTask.taskBudget}
               onChange={(e) => onBudgetChange(e.target.value)}
-              className="w-full rounded-lg border border-gray-200 px-4 py-2 focus:outline-none focus:ring-2 focus:ring-cyan-500"
+              className="w-full rounded-lg text-gray-700 border border-gray-200 px-4 py-2 focus:outline-none focus:ring-2 focus:ring-cyan-500"
               placeholder="0"
             />
           </div>

@@ -25,7 +25,7 @@ export function GuestManagementAddForm({
               required
               value={newGuest.name}
               onChange={(e) => onNameChange(e.target.value)}
-              className="w-full rounded-lg border border-gray-200 px-4 py-2 focus:outline-none focus:ring-2 focus:ring-cyan-500"
+              className="w-full rounded-lg text-gray-700 border border-gray-200 px-4 py-2 focus:outline-none focus:ring-2 focus:ring-cyan-500"
               placeholder="Nom de l'invite"
             />
           </div>
@@ -35,7 +35,7 @@ export function GuestManagementAddForm({
               type="email"
               value={newGuest.email}
               onChange={(e) => onEmailChange(e.target.value)}
-              className="w-full rounded-lg border border-gray-200 px-4 py-2 focus:outline-none focus:ring-2 focus:ring-cyan-500"
+              className="w-full rounded-lg text-gray-700 border border-gray-200 px-4 py-2 focus:outline-none focus:ring-2 focus:ring-cyan-500"
               placeholder="email@exemple.com"
             />
           </div>

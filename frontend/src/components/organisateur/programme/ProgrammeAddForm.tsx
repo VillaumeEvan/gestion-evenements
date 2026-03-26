@@ -30,7 +30,7 @@ export function ProgrammeAddForm({
               required
               value={newItem.time}
               onChange={(e) => onTimeChange(e.target.value)}
-              className="w-full rounded-lg border border-gray-200 px-4 py-2 focus:outline-none focus:ring-2 focus:ring-cyan-500"
+              className="w-full rounded-lg text-gray-700 border border-gray-200 px-4 py-2 focus:outline-none focus:ring-2 focus:ring-cyan-500"
             />
           </div>
           <div>
@@ -39,7 +39,7 @@ export function ProgrammeAddForm({
               type="text"
               value={newItem.duration}
               onChange={(e) => onDurationChange(e.target.value)}
-              className="w-full rounded-lg border border-gray-200 px-4 py-2 focus:outline-none focus:ring-2 focus:ring-cyan-500"
+              className="w-full rounded-lg text-gray-700 border border-gray-200 px-4 py-2 focus:outline-none focus:ring-2 focus:ring-cyan-500"
               placeholder="Ex: 1h 30min"
             />
           </div>
@@ -50,7 +50,7 @@ export function ProgrammeAddForm({
               required
               value={newItem.activity}
               onChange={(e) => onActivityChange(e.target.value)}
-              className="w-full rounded-lg border border-gray-200 px-4 py-2 focus:outline-none focus:ring-2 focus:ring-cyan-500"
+              className="w-full rounded-lg text-gray-700 border border-gray-200 px-4 py-2 focus:outline-none focus:ring-2 focus:ring-cyan-500"
               placeholder="Description de l'activite"
             />
           </div>
@@ -59,7 +59,7 @@ export function ProgrammeAddForm({
             <textarea
               value={newItem.description}
               onChange={(e) => onDescriptionChange(e.target.value)}
-              className="w-full rounded-lg border border-gray-200 px-4 py-2 focus:outline-none focus:ring-2 focus:ring-cyan-500"
+              className="w-full rounded-lg text-gray-700 border border-gray-200 px-4 py-2 focus:outline-none focus:ring-2 focus:ring-cyan-500"
               rows={3}
               placeholder="Description de l'activite"
             />
