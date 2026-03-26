@@ -34,6 +34,15 @@ build_frontend:
     - npm install --no-save lightningcss-linux-x64-gnu @tailwindcss/oxide-linux-x64-gnu
     - npm run lint
     - npm run build
+  artifacts:
+    paths:
+      - frontend/.next
+      - frontend/public
+      - frontend/package.json
+      - frontend/package-lock.json
+      - frontend/next.config.ts
+      - frontend/src
+    expire_in: 1 day
 
 sonarqube:
   stage: quality
@@ -59,6 +68,8 @@ deploy_vm:
   image: alpine:3.20
   only:
     - main
+  dependencies:
+    - build_frontend
   before_script:
     - apk add --no-cache openssh-client rsync
     - mkdir -p ~/.ssh
@@ -67,5 +78,5 @@ deploy_vm:
     - ssh-keyscan -H "$VM_HOST" >> ~/.ssh/known_hosts
   script:
     - ssh $VM_USER@$VM_HOST "rm -rf $DEPLOY_PATH/.npm $DEPLOY_PATH/frontend/.next $DEPLOY_PATH/frontend/node_modules $DEPLOY_PATH/backend/node_modules"
-    - rsync -az --delete --exclude '.git' --exclude '.npm' --exclude 'node_modules' --exclude 'frontend/node_modules' --exclude 'backend/node_modules' --exclude 'frontend/.next' ./ $VM_USER@$VM_HOST:$DEPLOY_PATH
-    - ssh $VM_USER@$VM_HOST "cd $DEPLOY_PATH && (cd backend && npm ci --no-audit --no-fund) && (cd frontend && npm install --no-audit --no-fund && npm install --no-save lightningcss-linux-x64-gnu @tailwindcss/oxide-linux-x64-gnu && npm run build) && sudo -n /usr/bin/systemctl restart mif10-backend mif10-frontend"
+    - rsync -az --delete --exclude '.git' --exclude '.npm' --exclude 'node_modules' --exclude 'backend/node_modules' ./ $VM_USER@$VM_HOST:$DEPLOY_PATH
+    - ssh $VM_USER@$VM_HOST "cd $DEPLOY_PATH && (cd backend && npm ci --no-audit --no-fund) && (cd frontend && npm install --omit=dev --no-audit --no-fund && sudo -n /usr/bin/systemctl restart mif10-backend mif10-frontend)"
