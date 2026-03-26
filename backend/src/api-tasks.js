@@ -9,8 +9,11 @@ export const router = express.Router();
 
 //GET ONE TASK 
 router.get("/api/tasks/:taskId", async(req, res) => {
+    //Params
     let taskId = req.params.taskId
-    db.manyOrNone('SELECT * FROM Task WHERE task_id = $1;', [taskId])
+
+    var query = "SELECT * FROM Task WHERE task_id = $1;"
+    db.manyOrNone(query, [taskId])
     .then((data) => {
         res.json({"data_length" : data.length, "data" : data });
     })
@@ -22,6 +25,7 @@ router.get("/api/tasks/:taskId", async(req, res) => {
 
 //LIST ALL TASKS FOR ONE PROJECT
 router.get("/api/projects/:projectId/tasks", (req, res) => {
+    //Params
     var projectId = req.params.projectId
     
     var query = "SELECT * FROM Task "
@@ -42,6 +46,7 @@ router.get("/api/projects/:projectId/tasks", (req, res) => {
 //LIST ALL TASKS FOR ONE USER
 router.get("/api/users/:userId/tasks", (req, res) => {
 try {
+    //Params
     var userId = req.params.userId
     
     var query = "SELECT * FROM Task "
@@ -63,46 +68,97 @@ try {
 });
 
 //CREATE A NEW CHANNEL TASK
+/**
+ * 
+ */
 router.post("/api/channel/:channelId/tasks", (req, res) => {
+    //Params
     var channelId = req.params.channelId
-
+    //Body attributes
     var task_name = req.body.task_name
     var task_description = req.body.task_description
     var task_deadline = req.body.task_deadline
     var task_budget = req.body.task_budget
 
-    print(channelId, task_name, task_description, task_deadline)
+    console.log(channelId, task_name, task_description, task_deadline)
 
     var query = "INSERT INTO Task (channel_id, task_name, task_description, task_deadline, task_budget)"  
     + "VALUES ($1, $2, $3, $4, $5)"
 
-    db.query(query, [channelId, task_name, task_description, task_deadline, task_budget])
+    db.none(query, [channelId, task_name, task_description, task_deadline, task_budget])
     .then(() => {
         res.status(200)
+        res.send()
     })
     .catch((error) => {
         console.log(typeof error)
         console.log('ERROR:', error)
-        res.status(500).json({details: error.message });
+        res.status(500).json({details: error.message});
     })
 });
 
 //DELETE TASK
 router.delete("/api/tasks/:taskId", (req, res) => {
-try {
+    //Params
+    var taskId = req.params.taskId
 
-} catch (error) {
+    var query = "SELECT * FROM Task WHERE task_id = $1;"
 
-}
+    db.query(query, [taskId]).then((data)=> {
+        if (data.length == 0) {
+            res.status(410)
+            res.json({details : "Task is non existent or no longer available."})
+        }
+    })
+    
+    query = "DELETE FROM Task WHERE task_id = $1;"
+
+    db.none(query, [taskId])
+    .then(() => {
+        res.status(200)
+        res.send()
+    })
+    .catch((error) => {
+        console.log(typeof error)
+        console.log('ERROR:', error)
+        res.status(500).json({details: error.message});
+    })
 });
 
-//CHANGE STATUS OF TASK
-router.put("/api/tasks/:taskId/status", (req, res) => {
-try {
+//UPDATE TASK
+router.put("/api/tasks/:taskId", (req, res) => {
+    //Params
+    var task_id  = req.params.taskId
+    //Body attributes
+    var task_status = req.body.task_status
+    var task_description = req.body.task_description
+    var task_deadline = req.body.task_deadline
+    var task_budget = req.body.task_budget
 
-} catch (error) {
+    console.log(channelId, task_name, task_description, task_deadline)
 
-}
+    var query = "UPDATE Task SET"  
+    + "task_status = COALESCE($1, task_status)"
+    + "task_description = COALESCE($2, task_description)"
+    + "task_deadline = COALESCE($3, task_deadline)"
+    + "task_budget = COALESCE($4, task_budget)"
+    + "task_modified_at = current_date"
+    + "WHERE task_id = $5 AND (" + 
+    + "$1 IS NOT NULL AND $1 IS DISTINCT FROM task_status OR"
+    + "$2 IS NOT NULL AND $2 IS DISTINCT FROM task_description OR"
+    + "$3 IS NOT NULL AND $3 IS DISTINCT FROM task_deadline OR"
+    + "$4 IS NOT NULL AND $4 IS DISTINCT FROM task_budget)"
+
+    db.none(query, [task_status, task_description, task_deadline, task_budget, task_id])
+    .then(() => {
+        res.status(200)
+        res.send()
+    })
+    .catch((error) => {
+        console.log(typeof error)
+        console.log('ERROR:', error)
+        res.status(500).json({details: error.message});
+    })
 });
 
 //ADD ASSIGNED USER TO TASK
@@ -130,16 +186,6 @@ router.post("api/tasks/:taskId/subtasks", (req, res) => {
 
     }
 })
-
-//CHANGE STATUS OF TASK
-router.put("/api/tasks/:taskId/status", (req, res) => {
-try {
-
-} catch (error) {
-
-}
-});
-
 
 function getTaskUsers() {}
 
