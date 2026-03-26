@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Settings, UserCheck, Users } from "lucide-react";
 import { useOrganizerAuth } from "@/components/organisateur/auth/OrganizerAuthState";
 import { ChecklistAddButton } from "@/components/organisateur/checklist/ChecklistAddButton";
@@ -239,11 +239,7 @@ export default function OrganizerChecklistPage() {
     [accessibleChannelRows, selectedChannelId]
   );
 
-  useEffect(() => {
-    if (!selectedChannel && accessibleChannelRows[0]) {
-      setSelectedChannelId(accessibleChannelRows[0].channel_id);
-    }
-  }, [accessibleChannelRows, selectedChannel]);
+
 
   const selectedTeam = useMemo(
     () => channelTeamRows.find((row) => row.channel_id === selectedChannel?.channel_id),
@@ -595,7 +591,7 @@ export default function OrganizerChecklistPage() {
 
           {!selectedChannel && (
             <div className="rounded-xl border border-cyan-100 bg-white p-6 text-sm text-gray-700 shadow-sm">
-              Vous n'avez acces a aucun channel pour le moment.
+              Vous n&apos;avez acces a aucun channel pour le moment.
             </div>
           )}
 
