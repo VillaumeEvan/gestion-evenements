@@ -24,7 +24,7 @@ export default function Form3Page() {
 
   console.log("Payload sent to backend:", payload);
     // Send form data to backend API
-    fetch('http://localhost:8080/api/project', {
+    fetch('/api/project', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),

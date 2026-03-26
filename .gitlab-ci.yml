@@ -30,7 +30,6 @@ build_frontend:
   image: node:20
   script:
     - cd frontend
-    - npm config set registry https://registry.npmjs.org/
     - npm ci --no-audit --no-fund --prefer-offline
     - npm run lint
     - npm run build
