@@ -1,4 +1,3 @@
-
 'use client';
 
 import * as React from 'react';
@@ -13,6 +12,7 @@ import {
   AlertTriangle,
   KeyRound,
   Loader2,
+  CheckCircle2,
 } from 'lucide-react';
 
 // Types
@@ -69,6 +69,14 @@ const calculatePasswordStrength = (password: string) => {
 };
 
 const getPasswordStrengthColor = (score: number): string => {
+  if (score <= 1) return 'bg-destructive';
+  if (score <= 2) return 'bg-orange-500';
+  if (score <= 3) return 'bg-yellow-500';
+  if (score <= 4) return 'bg-blue-500';
+  return 'bg-primary';
+};
+
+const getPasswordStrengthTextColor = (score: number): string => {
   if (score <= 1) return 'text-destructive';
   if (score <= 2) return 'text-orange-500';
   if (score <= 3) return 'text-yellow-500';
@@ -88,21 +96,32 @@ const PasswordStrengthIndicator: React.FC<{ password: string }> = ({ password })
   if (!password) return null;
   const { score, feedback } = calculatePasswordStrength(password);
   const colorClass = getPasswordStrengthColor(score);
+  const textColorClass = getPasswordStrengthTextColor(score);
   const text = getPasswordStrengthText(score);
   
   return (
-    <div className="mt-2 space-y-2">
-      <div className="flex items-center gap-2">
-        <div className="flex-1 bg-muted rounded-full h-2 overflow-hidden">
-          <div className={`h-full ${colorClass} bg-current rounded-full`} style={{ width: `${(score / 5) * 100}%` }} />
+    <div className="mt-3 space-y-3 animate-in fade-in slide-in-from-top-2 duration-300">
+      <div className="flex items-center gap-3">
+        <div className="flex-1 bg-muted/60 rounded-full h-1.5 overflow-hidden flex gap-1">
+          {[1, 2, 3, 4, 5].map((level) => (
+            <div 
+              key={level} 
+              className={cn(
+                "h-full flex-1 rounded-full transition-all duration-500",
+                score >= level ? colorClass : "bg-transparent"
+              )} 
+            />
+          ))}
         </div>
-        <span className="text-xs text-muted-foreground min-w-15">{text}</span>
+        <span className={cn("text-xs font-medium min-w-16 text-right transition-colors", textColorClass)}>
+          {text}
+        </span>
       </div>
       {feedback.length > 0 && (
-        <div className="grid grid-cols-2 gap-1">
+        <div className="grid grid-cols-2 gap-2">
           {feedback.map((f) => (
-            <div key={f} className="flex items-center gap-1 text-xs text-amber-500 dark:text-amber-400">
-              <AlertTriangle className="h-3 w-3" />
+            <div key={f} className="flex items-center gap-1.5 text-xs text-muted-foreground/80">
+              <div className="w-1 h-1 rounded-full bg-amber-500/50" />
               <span>{f}</span>
             </div>
           ))}
@@ -111,6 +130,24 @@ const PasswordStrengthIndicator: React.FC<{ password: string }> = ({ password })
     </div>
   );
 };
+
+// Modern animated input wrapper component
+const InputWrapper = ({ icon, error, children }: { icon: React.ReactNode, error?: string, children: React.ReactNode }) => (
+  <div className="group relative">
+    <div className={cn(
+      "absolute left-4 top-1/2 -translate-y-1/2 transition-colors duration-300 pointer-events-none",
+      error ? "text-destructive" : "text-muted-foreground group-focus-within:text-primary"
+    )}>
+      {icon}
+    </div>
+    {children}
+    {error && (
+      <p className="text-destructive text-xs mt-1.5 flex items-center gap-1.5 animate-in slide-in-from-top-1 opacity-0 fill-mode-forwards">
+        <AlertTriangle className="h-3.5 w-3.5" />{error}
+      </p>
+    )}
+  </div>
+);
 
 export function AuthForm({ onSuccess, onClose, initialMode = 'login', className }: Readonly<AuthFormProps>) {
   const [authMode, setAuthMode] = useState<AuthMode>(initialMode);
@@ -136,14 +173,12 @@ export function AuthForm({ onSuccess, onClose, initialMode = 'login', className 
     if (savedEmail && authMode === 'login') setFormData((p) => ({ ...p, email: savedEmail }));
   }, [authMode]);
 
-  // Clear success messages automatically after a short delay
   React.useEffect(() => {
     if (!successMessage) return;
     const t = setTimeout(() => setSuccessMessage(''), 4000);
     return () => clearTimeout(t);
   }, [successMessage]);
 
-  // Split validators to reduce complexity
   const validateName = useCallback((v: string) => {
     if (authMode === 'signup' && !v.trim()) return "Le nom est requis";
     return '';
@@ -291,19 +326,18 @@ export function AuthForm({ onSuccess, onClose, initialMode = 'login', className 
     }
   };
 
-  // label used for the main submit button
   const submitLabel = authMode === 'login' ? 'Se connecter' : 'Créer un compte';
 
   const getAuthTitle = (): string => {
-    if (authMode === 'login') return 'Bienvenue';
+    if (authMode === 'login') return 'Bienvenue à nouveau';
     if (authMode === 'reset') return 'Réinitialiser le mot de passe';
     return 'Créer un compte';
   };
 
   const getAuthDescription = (): string => {
-    if (authMode === 'login') return 'Connectez-vous à votre compte';
-    if (authMode === 'reset') return 'Récupérez l\'accès à votre compte';
-    return 'Créez un nouveau compte';
+    if (authMode === 'login') return 'Ravi de vous revoir ! Veuillez entrer vos coordonnées.';
+    if (authMode === 'reset') return 'Récupérez l\'accès à votre compte en toute sécurité.';
+    return 'Rejoignez-nous aujourd\'hui et commencez votre aventure.';
   };
 
   const getToggleAuthModeText = (): string => {
@@ -319,134 +353,203 @@ export function AuthForm({ onSuccess, onClose, initialMode = 'login', className 
   };
 
   const renderResetForm = () => (
-    <div className="space-y-4">
-      <div className="text-center mb-6">
-        <KeyRound className="h-12 w-12 text-primary mx-auto mb-3" />
-        <h3 className="text-xl font-semibold mb-2">Récupération du mot de passe</h3>
-        <p className="text-muted-foreground text-sm">Entrez votre adresse e-mail et nous vous enverrons un lien pour réinitialiser votre mot de passe.</p>
-      </div>
-
-      <div>
-        <div className="relative">
-          <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-muted-foreground" />
-          <input
-            type="email"
-            placeholder="Email"
-            value={formData.email}
-            onChange={(e) => handleInputChange('email', e.target.value)}
-            onBlur={() => handleFieldBlur('email')}
-            className={cn('w-full pl-10 pr-4 py-3 bg-muted/50 border rounded-xl', errors.email ? 'border-destructive' : 'border-input')}
-            aria-label="Adresse e-mail"
-            aria-describedby={errors.email ? 'email-error' : undefined}
-          />
-          {errors.email && <p id="email-error" className="text-destructive text-xs mt-1 flex items-center gap-1"><AlertTriangle className="h-3 w-3" />{errors.email}</p>}
+    <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
+      <div className="text-center mb-8">
+        <div className="mx-auto w-16 h-16 bg-primary/10 rounded-2xl flex items-center justify-center mb-6">
+          <KeyRound className="h-8 w-8 text-primary" />
         </div>
+        <p className="text-muted-foreground text-sm max-w-xs mx-auto">Entrez votre adresse e-mail et nous vous enverrons un lien pour réinitialiser votre mot de passe.</p>
       </div>
 
-      <button type="submit" disabled={isLoading || !formData.email} className={cn('w-full bg-primary text-primary-foreground py-3 rounded-xl', 'disabled:opacity-50 cursor-pointer')}>
-        <span className="flex items-center justify-center gap-2">{isLoading ? <Loader2 className="h-5 w-5 animate-spin" /> : (<><KeyRound className="h-5 w-5" />Envoyer le lien</>)}</span>
+      <InputWrapper icon={<Mail className="h-5 w-5" />} error={errors.email}>
+        <input
+          type="email"
+          placeholder="Entrez votre email"
+          value={formData.email}
+          onChange={(e) => handleInputChange('email', e.target.value)}
+          onBlur={() => handleFieldBlur('email')}
+          className={cn(
+            'w-full pl-12 pr-4 py-3.5 bg-muted/40 hover:bg-muted/60 focus:bg-background border-2 rounded-2xl transition-all duration-300 outline-none',
+            errors.email 
+              ? 'border-destructive/50 focus:border-destructive' 
+              : 'border-transparent focus:border-primary/30 focus:ring-4 focus:ring-primary/10'
+          )}
+        />
+      </InputWrapper>
+
+      <button type="submit" disabled={isLoading || !formData.email} className={cn(
+        'cursor-pointer w-full bg-primary text-primary-foreground py-3.5 rounded-2xl font-medium shadow-lg hover:shadow-primary/25',
+        'transition-all duration-300 hover:scale-[1.02] active:scale-[0.98]',
+        'disabled:opacity-60 disabled:pointer-events-none disabled:scale-100 flex items-center justify-center gap-2'
+      )}>
+        {isLoading ? <Loader2 className="h-5 w-5 animate-spin" /> : (<><KeyRound className="h-5 w-5" />Envoyer le lien</>)}
       </button>
 
       <div className="text-center">
-        <button type="button" onClick={() => setAuthMode('login')} className="text-muted-foreground text-sm ">Retour à la <span className="text-primary font-medium cursor-pointer">connexion</span></button>
+        <button type="button" onClick={() => setAuthMode('login')} className="cursor-pointer text-muted-foreground text-sm hover:text-foreground transition-colors">
+          Retour à la <span className="text-primary font-semibold">connexion</span>
+        </button>
       </div>
     </div>
   );
 
   const renderVerificationForm = () => (
-    <div className="space-y-4">
-      <div className="text-center mb-6">
-        <Mail className="h-12 w-12 text-primary mx-auto mb-3" />
-        <h3 className="text-xl font-semibold mb-2">Vérifiez votre e-mail</h3>
-        <p className="text-muted-foreground text-sm">Nous avons envoyé un code à 6 chiffres à <span className="font-medium">{formData.email}</span></p>
-      </div>
-
-      <div>
-        <div className="relative">
-          <input
-            type="text"
-            placeholder="Entrez le code à 6 chiffres"
-            value={formData.verificationCode}
-            onChange={(e) => {
-              const raw = String((e.target as HTMLInputElement).value);
-              const value = raw.replaceAll(/\D/g, '').slice(0, 6);
-              handleInputChange('verificationCode', value);
-            }}
-            onBlur={() => handleFieldBlur('verificationCode')}
-            className={cn('w-full text-center py-3 px-4 bg-muted/50 border rounded-xl text-2xl font-mono', errors.verificationCode ? 'border-destructive' : 'border-input')}
-            maxLength={6}
-            aria-label="Code de vérification"
-            aria-describedby={errors.verificationCode ? 'code-error' : undefined}
-          />
-          {errors.verificationCode && <p id="code-error" className="text-destructive text-xs mt-1 flex items-center gap-1 justify-center"><AlertTriangle className="h-3 w-3" />{errors.verificationCode}</p>}
+    <div className="space-y-6 animate-in fade-in slide-in-from-right-4 duration-500">
+      <div className="text-center mb-8">
+        <div className="mx-auto w-16 h-16 bg-primary/10 rounded-2xl flex items-center justify-center mb-6 shadow-sm">
+          <Mail className="h-8 w-8 text-primary" />
         </div>
+        <h3 className="text-xl font-bold mb-2">Vérifiez votre e-mail</h3>
+        <p className="text-muted-foreground text-sm">Nous avons envoyé un code à 6 chiffres à <br/><span className="font-semibold text-foreground">{formData.email}</span></p>
       </div>
 
-      <button type="submit" disabled={isLoading || formData.verificationCode.length !== 6} className={cn('w-full bg-primary text-primary-foreground py-3 rounded-xl cursor-pointer', 'disabled:opacity-50')}>
-        <span className="flex items-center justify-center gap-2">{isLoading ? <Loader2 className="h-5 w-5 animate-spin " /> : 'Vérifier'}</span>
+      <div className="group relative">
+        <input
+          type="text"
+          placeholder="• • • • • •"
+          value={formData.verificationCode}
+          onChange={(e) => {
+            const raw = String((e.target as HTMLInputElement).value);
+            const value = raw.replaceAll(/\D/g, '').slice(0, 6);
+            handleInputChange('verificationCode', value);
+          }}
+          onBlur={() => handleFieldBlur('verificationCode')}
+          className={cn(
+            'w-full text-center py-4 px-4 bg-muted/40 hover:bg-muted/60 focus:bg-background border-2 rounded-2xl text-3xl tracking-[1em] font-medium transition-all duration-300 outline-none placeholder:tracking-normal',
+            errors.verificationCode 
+              ? 'border-destructive/50 focus:border-destructive' 
+              : 'border-transparent focus:border-primary/30 focus:ring-4 focus:ring-primary/10'
+          )}
+          maxLength={6}
+        />
+        {errors.verificationCode && <p className="text-destructive text-xs mt-2 flex items-center justify-center gap-1.5 animate-in slide-in-from-top-1 opacity-0 fill-mode-forwards"><AlertTriangle className="h-3.5 w-3.5" />{errors.verificationCode}</p>}
+      </div>
+
+      <button type="submit" disabled={isLoading || formData.verificationCode.length !== 6} className={cn(
+        'cursor-pointer w-full bg-primary text-primary-foreground py-3.5 rounded-2xl font-medium shadow-lg hover:shadow-primary/25',
+        'transition-all duration-300 hover:scale-[1.02] active:scale-[0.98]',
+        'disabled:opacity-60 disabled:pointer-events-none flex items-center justify-center gap-2'
+      )}>
+        {isLoading ? <Loader2 className="h-5 w-5 animate-spin " /> : 'Vérifier le code'}
       </button>
 
       <div className="text-center">
-        <button type="button" onClick={() => setRegistrationStep('details')} className="text-primary text-sm">Retour</button>
+        <button type="button" onClick={() => setRegistrationStep('details')} className="cursor-pointer text-muted-foreground hover:text-primary text-sm font-medium transition-colors">Retour aux détails</button>
       </div>
     </div>
   );
 
   const renderCompleteForm = () => (
-    <div className="text-center space-y-6">
-      <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-green-100 text-green-600">
-        <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" /></svg>
+    <div className="text-center space-y-8 py-4 animate-in zoom-in-95 duration-500">
+      <div className="relative mx-auto w-24 h-24">
+        <div className="absolute inset-0 bg-green-500/20 rounded-full animate-ping opacity-75" />
+        <div className="relative flex items-center justify-center w-full h-full rounded-full bg-green-100 text-green-600 shadow-xl shadow-green-500/20">
+          <CheckCircle2 className="w-12 h-12" />
+        </div>
       </div>
       <div>
-        <h3 className="text-2xl font-bold mb-2">Bienvenue !</h3>
-        <p className="text-muted-foreground">Votre compte a été créé avec succès.</p>
+        <h3 className="text-3xl font-bold mb-3">Bienvenue !</h3>
+        <p className="text-muted-foreground text-lg">Votre compte a été créé avec succès.</p>
       </div>
-      <button onClick={onClose} className={cn('w-full bg-primary text-primary-foreground py-3 rounded-xl cursor-pointer')}>Commencer</button>
+      <button onClick={onClose} className={cn(
+        'cursor-pointer w-full bg-primary text-primary-foreground py-4 rounded-2xl font-bold text-lg shadow-xl shadow-primary/20',
+        'transition-all duration-300 hover:scale-[1.02] active:scale-[0.98] hover:shadow-primary/30'
+      )}>
+        Commencer l'aventure
+      </button>
     </div>
   );
 
   const renderLoginSignupForm = () => (
-    <div className="space-y-4">
+    <div className="space-y-5 animate-in fade-in slide-in-from-bottom-2 duration-400">
       {authMode === 'signup' && (
-        <div>
-          <div className="relative">
-            <User className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-muted-foreground" />
-            <input type="text" placeholder="Votre nom" value={formData.name} onChange={(e) => handleInputChange('name', e.target.value)} onBlur={() => handleFieldBlur('name')} className={cn('w-full pl-10 pr-4 py-3 bg-muted/50 border rounded-xl', errors.name ? 'border-destructive' : 'border-input')} aria-label="Nom complet" aria-describedby={errors.name ? 'name-error' : undefined} />
-            {errors.name && <p id="name-error" className="text-destructive text-xs mt-1 flex items-center gap-1"><AlertTriangle className="h-3 w-3" />{errors.name}</p>}
-          </div>
-        </div>
+        <InputWrapper icon={<User className="h-5 w-5" />} error={errors.name}>
+          <input 
+            type="text" 
+            placeholder="Nom complet" 
+            value={formData.name} 
+            onChange={(e) => handleInputChange('name', e.target.value)} 
+            onBlur={() => handleFieldBlur('name')} 
+            className={cn(
+              'w-full pl-12 pr-4 py-3.5 bg-muted/40 hover:bg-muted/60 focus:bg-background border-2 rounded-2xl transition-all duration-300 outline-none',
+              errors.name ? 'border-destructive/50 focus:border-destructive' : 'border-transparent focus:border-primary/30 focus:ring-4 focus:ring-primary/10'
+            )} 
+          />
+        </InputWrapper>
       )}
 
-      <div>
-        <div className="relative">
-          <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-muted-foreground" />
-          <input type="email" placeholder="Email" value={formData.email} onChange={(e) => handleInputChange('email', e.target.value)} onBlur={() => handleFieldBlur('email')} className={cn('w-full pl-10 pr-4 py-3 bg-muted/50 border rounded-xl', errors.email ? 'border-destructive' : 'border-input')} aria-label="Adresse e-mail" aria-describedby={errors.email ? 'email-error' : undefined} />
-          {errors.email && <p id="email-error" className="text-destructive text-xs mt-1 flex items-center gap-1"><AlertTriangle className="h-3 w-3" />{errors.email}</p>}
-        </div>
-      </div>
+      <InputWrapper icon={<Mail className="h-5 w-5" />} error={errors.email}>
+        <input 
+          type="email" 
+          placeholder="Adresse e-mail" 
+          value={formData.email} 
+          onChange={(e) => handleInputChange('email', e.target.value)} 
+          onBlur={() => handleFieldBlur('email')} 
+          className={cn(
+            'w-full pl-12 pr-4 py-3.5 bg-muted/40 hover:bg-muted/60 focus:bg-background border-2 rounded-2xl transition-all duration-300 outline-none',
+            errors.email ? 'border-destructive/50 focus:border-destructive' : 'border-transparent focus:border-primary/30 focus:ring-4 focus:ring-primary/10'
+          )} 
+        />
+      </InputWrapper>
 
       <div>
-        <div className="relative">
-          <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-muted-foreground" />
-          <input type={showPassword ? 'text' : 'password'} placeholder="Mot de passe" value={formData.password} onChange={(e) => handleInputChange('password', e.target.value)} onBlur={() => handleFieldBlur('password')} className={cn('w-full pl-10 pr-12 py-3 bg-muted/50 border rounded-xl', errors.password ? 'border-destructive' : 'border-input')} aria-label="Mot de passe" aria-describedby={errors.password ? 'password-error' : undefined} />
-          <button type="button" onClick={() => setShowPassword((s) => !s)} className="absolute right-3 top-1/2 transform -translate-y-1/2 text-muted-foreground " aria-label={showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}>{showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}</button>
-          {errors.password && <p id="password-error" className="text-destructive text-xs mt-1 flex items-center gap-1"><AlertTriangle className="h-3 w-3" />{errors.password}</p>}
+        <div className="group relative">
+          <Lock className={cn(
+            "absolute left-4 top-1/2 -translate-y-1/2 transition-colors duration-300 pointer-events-none",
+            errors.password ? "text-destructive" : "text-muted-foreground group-focus-within:text-primary"
+          )} />
+          <input 
+            type={showPassword ? 'text' : 'password'} 
+            placeholder="Mot de passe" 
+            value={formData.password} 
+            onChange={(e) => handleInputChange('password', e.target.value)} 
+            onBlur={() => handleFieldBlur('password')} 
+            className={cn(
+              'w-full pl-12 pr-12 py-3.5 bg-muted/40 hover:bg-muted/60 focus:bg-background border-2 rounded-2xl transition-all duration-300 outline-none',
+              errors.password ? 'border-destructive/50 focus:border-destructive' : 'border-transparent focus:border-primary/30 focus:ring-4 focus:ring-primary/10'
+            )} 
+          />
+          <button 
+            type="button" 
+            onClick={() => setShowPassword((s) => !s)} 
+            className="cursor-pointer absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+          >
+            {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+          </button>
+          
+          {errors.password && (
+            <p className="text-destructive text-xs mt-1.5 flex items-center gap-1.5 animate-in slide-in-from-top-1 opacity-0 fill-mode-forwards">
+              <AlertTriangle className="h-3.5 w-3.5" />{errors.password}
+            </p>
+          )}
         </div>
         {authMode === 'signup' && <PasswordStrengthIndicator password={formData.password} />}
       </div>
 
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between pt-1">
         {authMode === 'login' ? (
-            <div className="flex justify-end w-full">
-              <button type="button" onClick={() => setAuthMode('reset')} className="text-sm text-primary cursor-pointer">Mot de passe oublié ?</button>
-            </div>
-          ) : (
-            <div />
-          )}
+          <div className="flex justify-end w-full">
+            <button 
+              type="button" 
+              onClick={() => setAuthMode('reset')} 
+              className="text-sm font-medium text-primary hover:text-primary/80 transition-colors"
+            >
+              Mot de passe oublié ?
+            </button>
+          </div>
+        ) : null}
       </div>
 
-      <button type="submit" disabled={isLoading} className={cn('w-full relative bg-primary text-primary-foreground py-3 rounded-xl', 'disabled:opacity-50')}>
-        <span className="flex items-center justify-center gap-2 cursor-pointer">{isLoading ? <Loader2 className="h-5 w-5 animate-spin" /> : submitLabel}</span>
+      <button 
+        type="submit" 
+        disabled={isLoading} 
+        className={cn(
+          'cursor-pointer w-full bg-primary text-primary-foreground py-3.5 rounded-2xl font-semibold shadow-lg hover:shadow-primary/25',
+          'transition-all duration-300 hover:scale-[1.02] active:scale-[0.98]',
+          'disabled:opacity-60 disabled:pointer-events-none flex items-center justify-center gap-2 mt-2'
+        )}
+      >
+        {isLoading ? <Loader2 className="h-5 w-5 animate-spin" /> : submitLabel}
       </button>
     </div>
   );
@@ -459,29 +562,81 @@ export function AuthForm({ onSuccess, onClose, initialMode = 'login', className 
   };
 
   return (
-    <dialog open className={cn('p-6 w-full max-w-md mx-auto bg-card border border-border rounded-2xl shadow', className)} aria-labelledby="auth-title">
-      {successMessage && <div className="mb-4 p-3 bg-green-500/20 border border-green-400/30 rounded-xl flex items-center gap-2"><svg className="h-4 w-4 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7"/></svg><span className="text-green-700 text-sm">{successMessage}</span></div>}
-      {errors.general && <div className="mb-4 p-3 bg-destructive/20 border border-destructive/30 rounded-xl flex items-center gap-2"><AlertTriangle className="h-4 w-4 text-destructive"/><span className="text-destructive text-sm">{errors.general}</span></div>}
-
-        <div className="text-center mb-8">
-        <h2 id="auth-title" className="text-2xl font-bold mb-2">{getAuthTitle()}</h2>
-        <p className="text-muted-foreground">{getAuthDescription()}</p>
-      </div>
-
-      {authMode !== 'reset' && (
-        <div className="flex bg-muted rounded-xl p-1 mb-6">
-          <button onClick={() => setAuthMode('login')} className={cn('flex-1 py-2 px-4 rounded-lg text-sm font-medium cursor-pointer', authMode === 'login' ? 'bg-background text-foreground' : 'text-muted-foreground') } type="button">Connexion</button>
-          <button onClick={() => { setAuthMode('signup'); setRegistrationStep('details'); }} className={cn('flex-1 py-2 px-4 rounded-lg text-sm font-medium cursor-pointer', authMode === 'signup' ? 'bg-background text-foreground' : 'text-muted-foreground')} type="button">S&apos;inscrire</button>
+    <dialog 
+      open 
+      className={cn(
+        'p-8 w-[92%] sm:w-110 mx-auto bg-card/95 backdrop-blur-xl border border-border/50 rounded-[2rem] shadow-2xl',
+        'animate-in fade-in zoom-in-95 duration-300 ease-out flex flex-col',
+        className
+      )}
+      aria-labelledby="auth-title"
+    >
+      {successMessage && (
+        <div className="mb-6 px-4 py-3 bg-green-500/10 border border-green-500/20 rounded-xl flex items-start gap-3 animate-in slide-in-from-top-2">
+          <CheckCircle2 className="h-5 w-5 text-green-500 shrink-0 mt-0.5" />
+          <span className="text-green-600 font-medium text-sm leading-snug">{successMessage}</span>
+        </div>
+      )}
+      
+      {errors.general && (
+        <div className="mb-6 px-4 py-3 bg-destructive/10 border border-destructive/20 rounded-xl flex items-start gap-3 animate-in slide-in-from-top-2">
+          <AlertTriangle className="h-5 w-5 text-destructive shrink-0 mt-0.5" />
+          <span className="text-destructive font-medium text-sm leading-snug">{errors.general}</span>
         </div>
       )}
 
-      <form onSubmit={handleSubmit}>
+      {registrationStep !== 'complete' && (
+        <div className="text-center mb-8">
+          <h2 id="auth-title" className="text-3xl font-extrabold mb-3 tracking-tight">{getAuthTitle()}</h2>
+          <p className="text-muted-foreground text-sm">{getAuthDescription()}</p>
+        </div>
+      )}
+
+      {authMode !== 'reset' && registrationStep === 'details' && (
+        <div className="flex relative bg-muted/60 rounded-2xl p-1.5 mb-8">
+          <div 
+            className="absolute inset-y-1.5 w-[calc(50%-0.375rem)] bg-background rounded-xl shadow-sm transition-all duration-300 ease-in-out"
+            style={{ left: authMode === 'login' ? '0.375rem' : 'calc(50% + 0.375rem)' }}
+          />
+          <button 
+            onClick={() => setAuthMode('login')} 
+            className={cn(
+              'cursor-pointer relative z-10 flex-1 py-2.5 rounded-xl text-sm font-semibold transition-colors duration-300', 
+              authMode === 'login' ? 'text-foreground' : 'text-muted-foreground hover:text-foreground/80'
+            )} 
+            type="button"
+          >
+            Connexion
+          </button>
+          <button 
+            onClick={() => { setAuthMode('signup'); setRegistrationStep('details'); }} 
+            className={cn(
+              'cursor-pointer relative z-10 flex-1 py-2.5 rounded-xl text-sm font-semibold transition-colors duration-300', 
+              authMode === 'signup' ? 'text-foreground' : 'text-muted-foreground hover:text-foreground/80'
+            )} 
+            type="button"
+          >
+            S'inscrire
+          </button>
+        </div>
+      )}
+
+      <form onSubmit={handleSubmit} className="flex-1">
         {renderAuthContent()}
       </form>
 
       {authMode !== 'reset' && registrationStep === 'details' && (
-        <div className="text-center mt-6">
-          <p className="text-muted-foreground text-sm">{getToggleAuthModeText()}<button type="button" onClick={() => setAuthMode(getToggleAuthMode())} className="text-primary font-medium cursor-pointer">{getToggleAuthModeButtonText()}</button></p>
+        <div className="text-center mt-8">
+          <p className="text-muted-foreground text-sm">
+            {getToggleAuthModeText()}
+            <button 
+              type="button" 
+              onClick={() => setAuthMode(getToggleAuthMode())} 
+              className="cursor-pointer text-primary font-semibold hover:text-primary/80 transition-colors"
+            >
+              {getToggleAuthModeButtonText()}
+            </button>
+          </p>
         </div>
       )}
     </dialog>
