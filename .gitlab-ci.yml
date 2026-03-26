@@ -31,7 +31,7 @@ build_frontend:
   script:
     - cd frontend
     - npm ci --no-audit --no-fund --prefer-offline
-    - npm rebuild lightningcss
+    - npm install --no-save lightningcss-linux-x64-gnu
     - npm run lint
     - npm run build
 
