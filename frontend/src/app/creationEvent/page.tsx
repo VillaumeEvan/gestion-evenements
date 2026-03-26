@@ -4,13 +4,30 @@ import { EventCreationForm, type EventFormData } from '@/components/event-creati
 import Navbar from '@/components/navbar';
 
 export default function Form3Page() {
-  const handleSubmit = (data: EventFormData) => {
-    console.log('Form submitted:', data);
+  const handleSubmit = async (data: EventFormData) => {
+  console.log("Form submitted:", data);
+
+  const payload = {
+    name: data.name,
+    place: data.location,
+    date_start: data.eventStart ? data.eventStart.toISOString().split("T")[0] : null,
+    date_end: data.eventEnd ? data.eventEnd.toISOString().split("T")[0] : null,
+    registration_date_start: data.registrationStart
+      ? data.registrationStart.toISOString().split("T")[0]
+      : null,
+    registration_date_end: data.registrationEnd
+      ? data.registrationEnd.toISOString().split("T")[0]
+      : null,
+    event_max_regist_number: data.capacity,
+    description: data.description,
+  };
+
+  console.log("Payload sent to backend:", payload);
     // Send form data to backend API
-    fetch('/api/events', {
+    fetch('http://localhost:8080/api/project', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(data),
+      body: JSON.stringify(payload),
     }).catch((error) => console.error('Failed to submit form:', error));
   };
 
