@@ -165,8 +165,4 @@ router.delete("/:channelId", async (req, res) => {
     }
 });
 
-
-
-     
-
 export default router;

@@ -7,8 +7,7 @@ import authRoutes from "./routes/auth.js";
 import userRoutes from "./routes/user.js";
 import channelRoutes from "./routes/channel.js";
 import projectRoutes from "./routes/project.js";
-
-
+import taskRoutes from "./routes/api-tasks.js"
 
 dotenv.config();
 const app = express();
@@ -20,6 +19,7 @@ app.use("/api/auth", authRoutes);
 app.use("/api/user", userRoutes);
 app.use("/api/channel", channelRoutes);
 app.use("/api/project", projectRoutes);
+app.use("/", taskRoutes);
 
 
 
