@@ -9,6 +9,7 @@ import channelRoutes from "./routes/channel.js";
 import projectRoutes from "./routes/project.js";
 import taskRoutes from "./routes/tasks.js"
 import roleRequestRoutes from "./routes/roleRequests.js"
+import roleRoutes from "./routes/role.js"
 import registrationRoutes from "./routes/registration.js"
 
 dotenv.config();
@@ -23,6 +24,7 @@ app.use("/api/channel", channelRoutes);
 app.use("/api/project", projectRoutes);
 app.use("/", taskRoutes);
 app.use("/", roleRequestRoutes);
+app.use("/", roleRoutes);
 app.use("/", registrationRoutes);
 
 
