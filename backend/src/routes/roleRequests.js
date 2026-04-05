@@ -156,7 +156,7 @@ router.post("/api/events/:eventId/eventRequests/:requesterUuid", async (req, res
 
         db.none(query, [requester_uuid, receiver_uuid, event_id, user_role])
         .then(() => {
-            res.status(200).send();
+            res.status(204).send();
         })
         .catch((error) => {
             console.log('ERROR:', error)
@@ -192,7 +192,7 @@ router.post("/api/channel/:channelId/requests/:requesterUuid", async (req, res) 
 
         db.none(query, [requester_uuid, receiver_uuid, channel_id, user_role])
         .then(() => {
-            res.status(200).send();
+            res.status(204).send();
         })
         .catch((error) => {
             console.log('ERROR:', error)

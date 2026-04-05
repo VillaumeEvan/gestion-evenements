@@ -184,7 +184,7 @@ router.post("/api/channel/:channelId/tasks", (req, res) => {
 
     db.none(query, [channel_id, task_name, task_description, task_deadline, task_budget])
     .then(() => {
-        res.status(200).send()
+        res.status(204).send()
     })
     .catch((error) => {
         console.log('ERROR:', error)
@@ -206,7 +206,7 @@ router.post("/api/tasks/:taskId/assignedUsers/:userUuid", (req, res) => {
         query = "INSERT INTO UserTask (user_uuid, task_id) VALUES ($1, $2)";
         db.none(query, [user_uuid, task_id])
         .then(()=> {
-            res.status(200).send();
+            res.status(204).send();
         })
         .catch((error) => {
             console.log('ERROR:', error)
@@ -239,7 +239,7 @@ router.post("/api/tasks/:mainTaskId/subtasks/:derTaskId", (req, res) => {
         query = "INSERT INTO TasksOfTask (main_task, derivated_task) VALUES ($1, $2)";
         db.none(query, [main_task_id, der_task_id])
         .then(()=> {
-            res.status(200).send();
+            res.status(204).send();
         })
         .catch((error) => {
             console.log('ERROR:', error)
@@ -285,7 +285,7 @@ router.put("/api/tasks/:taskId", (req, res) => {
 
             db.none(query, [task_status, task_description, task_deadline, task_budget, task_id])
             .then(() => {
-                res.status(200).send()
+                res.status(204).send()
             })
             .catch((error) => {
                 console.log('ERROR', error)
@@ -321,7 +321,7 @@ router.delete("/api/tasks/:taskId", (req, res) => {
 
         db.none(query, [taskId])
         .then(() => {
-            res.status(200).send()
+            res.status(204).send()
         })
         .catch((error) => {
             throw error;
@@ -353,7 +353,7 @@ router.delete("/api/tasks/:taskId/assignedUsers/:userUuid", (req, res) => {
         query = "DELETE FROM UserTask WHERE user_uuid = $1 AND task_id = $2";
         db.none(query, [user_uuid, task_id])
         .then(()=> {
-            res.status(200).send();
+            res.status(204).send();
         })
         .catch((error) => {
             console.log('ERROR:', error)
@@ -385,7 +385,7 @@ router.delete("/api/tasks/:mainTaskId/subtasks/:derTaskId", (req, res) => {
         query = "DELETE FROM TasksOfTask WHERE main_task = $1 AND derivated_task = $2;";
         db.none(query, [main_task_id, der_task_id])
         .then(()=> {
-            res.status(200).send();
+            res.status(204).send();
         })
         .catch((error) => {
             console.log('ERROR:', error)

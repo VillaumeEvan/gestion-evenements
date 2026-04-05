@@ -32,7 +32,7 @@ router.post("/api/events/:eventId/promotion/:receiverId", async (req, res) => {
 
             db.none(query, [receiver_uuid, event_id, user_role])
             .then(() => {
-                res.status(200).send();
+                res.status(204).send();
             })
             .catch((error) => {
                 console.log(error);
@@ -93,7 +93,7 @@ router.post("/api/channels/:channelId/promotion/:receiverUuid", async (req, res)
             + "VALUES ($1, $2, $3)";
 
             db.none(query, [receiver_uuid, channel_id, user_role])
-            .then(() => {res.status(200).send();})
+            .then(() => {res.status(204).send();})
             .catch((error) => {res.status(500).json({details: error.message });})
         })
         .catch((error)=> {
@@ -135,7 +135,7 @@ router.put("/api/events/:eventId/promotion/:receiverUuid", async (req, res) => {
             + "WHERE event_id = $2 AND user_uuid = $3";
 
             db.none(query, [user_role, event_id, receiver_uuid])
-            .then(() => {res.status(200).send();})
+            .then(() => {res.status(204).send();})
             .catch((error) => {res.status(500).json({details: error.message });})
         })
         .catch((error)=> {
@@ -173,7 +173,7 @@ router.put("/api/channels/:channelId/promotion/:receiverUuid", async (req, res) 
             + "WHERE channel_id = $2 AND user_uuid = $3";
 
             db.none(query, [user_role, channel_id, receiver_uuid])
-            .then(() => {res.status(200).send();})
+            .then(() => {res.status(204).send();})
             .catch((error) => {console.log(error);res.status(500).json({details: error.message });})
         })
         .catch((error)=> {
@@ -211,7 +211,7 @@ router.put("/api/channels/:channelId/promotion/:receiverUuid", async (req, res) 
                 //Then we delete the user from the event
                 query = "DELETE FROM UserEvent WHERE user_uuid = $1 AND event_id = $2";
                 db.none(query, [receiver_uuid, event_id])
-                .then(() => {res.status(200).send();})
+                .then(() => {res.status(204).send();})
                 .catch((error) => {res.status(500).json({details: error.message });})
             })
             .catch((error) => { res.status(500).json({details: error.message });})
@@ -246,7 +246,7 @@ router.delete("/api/channels/:channelId/promotion/:receiverUuid", async (req, re
         
         //If user promoted to channel but not in event
         db.none(query, [channel_id, receiver_uuid])
-        .then(()=> {res.status(200).send();})
+        .then(()=> {res.status(204).send();})
         .catch((error) => {res.status(500).json({details: error.message});})
     })
     .catch((error)=> {

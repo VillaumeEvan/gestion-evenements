@@ -10,7 +10,7 @@ import projectRoutes from "./routes/project.js";
 import taskRoutes from "./routes/tasks.js"
 import roleRequestRoutes from "./routes/roleRequests.js"
 import roleRoutes from "./routes/role.js"
-import registrationRoutes from "./routes/registration.js"
+import guestRegistrationRoutes from "./routes/guestRegistration.js"
 
 dotenv.config();
 const app = express();
@@ -25,7 +25,7 @@ app.use("/api/project", projectRoutes);
 app.use("/", taskRoutes);
 app.use("/", roleRequestRoutes);
 app.use("/", roleRoutes);
-app.use("/", registrationRoutes);
+app.use("/", guestRegistrationRoutes);
 
 
 
