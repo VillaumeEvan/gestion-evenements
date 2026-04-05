@@ -1,6 +1,43 @@
 import express from "express";
+import cookieParser from "cookie-parser";
+import dotenv from "dotenv";
+import db from "./db.js";
 
+import authRoutes from "./routes/auth.js";
+import userRoutes from "./routes/user.js";
+import channelRoutes from "./routes/channel.js";
+import projectRoutes from "./routes/project.js";
+import taskRoutes from "./routes/tasks.js"
+import roleRequestRoutes from "./routes/roleRequests.js"
+import roleRoutes from "./routes/role.js"
+import guestRegistrationRoutes from "./routes/guestRegistration.js"
+
+dotenv.config();
 const app = express();
+
+app.use(express.json());
+app.use(cookieParser());
+
+app.use("/api/auth", authRoutes);
+app.use("/api/user", userRoutes);
+app.use("/api/channel", channelRoutes);
+app.use("/api/project", projectRoutes);
+app.use("/", taskRoutes);
+app.use("/", roleRequestRoutes);
+app.use("/", roleRoutes);
+app.use("/", guestRegistrationRoutes);
+
+
+
+app.get("/api/test-db", async (req, res) => {
+  try {
+    const data = await db.manyOrNone('SELECT * FROM "user";');
+    res.json({ message: "Connexion réussie !", nb_utilisateurs: data.length, data });
+  } catch (error) {
+    console.error("Erreur DB:", error);
+    res.status(500).json({ error: "Impossible de contacter la base de données", details: error.message });
+  }
+});
 
 app.get("/health", (req, res) => {
   res.json({ ok: true, service: "backend", time: new Date().toISOString() });
