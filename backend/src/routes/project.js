@@ -8,10 +8,6 @@ const SECRET_KEY = process.env.JWT_SECRET || "1234";
 router.get("/all", async (req, res) => {
     try{
         const events = await db.manyOrNone('SELECT * FROM event');
-        if (!events) {
-            return res.status(404).json({ message: "aucun event." });
-        }
-
         res.json({
           success: true,count : events.length, data : events
         });
@@ -48,7 +44,7 @@ router.delete("/:eventId/user", async (req, res) => {
             WHERE event_id = $1 
             AND user_uuid = $2
         `;
-        const result = await db.result(query, [eventId, userUuid]);
+        await db.result(query, [eventId, userUuid]);
 
         res.json({ success: true, message: "L'utilisateur a été retiré de l'event."});
 
@@ -62,6 +58,10 @@ router.delete("/:eventId/user", async (req, res) => {
 router.post("/", async (req, res) => {
     try {
         const { name, date_start, date_end, place, description, registration_date_start, registration_date_end, event_max_regist_number  } = req.body;
+
+        if (name == null) {
+            return res.status(422).json({message:"name attribute can't be null"});
+        }
 
         const query = `
             INSERT INTO event (
@@ -220,7 +220,7 @@ router.delete("/:eventId", async (req, res) => {
             DELETE FROM event 
             WHERE event_id = $1 
         `;
-        const result = await db.result(query, [eventId]);
+        await db.result(query, [eventId]);
 
         res.json({ success: true, message: "L'event a été supprimé."});
 
@@ -231,7 +231,7 @@ router.delete("/:eventId", async (req, res) => {
 });
 
 // RECUPERER TOUS LES INFOS D'UN PROJET
-router.get("/:projectId", async (req, res) => {
+router.get("/:eventId", async (req, res) => {
     try{
         const projectId = req.params.projectId;
         const project = await db.oneOrNone('SELECT * FROM event WHERE event_id = $1', [projectId]);
