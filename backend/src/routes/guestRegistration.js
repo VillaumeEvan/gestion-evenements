@@ -11,7 +11,7 @@ export const router = express.Router();
 
 //GET ONE GUEST
 router.get("/api/guests/:guestUuid", async(req, res) => {
-    var guest_uuid = req.params.guestUuid
+    let guest_uuid = req.params.guestUuid
 
     db.one("SELECT * FROM Guest WHERE guest_uuid = $1", [guest_uuid])
     .then((data)=> {res.status(200).send({"data":data});})
@@ -25,7 +25,7 @@ router.get("/api/guests/:guestUuid", async(req, res) => {
 
 //GET REGISTRATIONS FROM ONE EVENT
 router.get("/api/events/:eventId/registrations", async(req, res) => {
-    var event_id = req.params.eventId
+    let event_id = req.params.eventId
 
     db.one("SELECT event_id FROM Event WHERE event_id = $1", [event_id])
     .then(() => {
@@ -44,11 +44,11 @@ router.get("/api/events/:eventId/registrations", async(req, res) => {
 
 //GET PARTICIPATION FOR ONE EVENT
 router.get("/api/events/:eventId/participations", async(req, res) => {
-    var event_id = req.params.eventId
+    let event_id = req.params.eventId
 
     db.one("SELECT event_id FROM Event WHERE event_id = $1", [event_id])
     .then(() => {
-        var query = "SELECT * FROM Participation as p "
+        let query = "SELECT * FROM Participation as p "
         + "JOIN Registration as r ON p.registration_id = r.registration_id "
         + "WHERE r.event_id = $1"
 
@@ -71,9 +71,9 @@ router.get("/api/events/:eventId/participations", async(req, res) => {
  */
 router.post("/api/guests/", async (req, res) => {
     //Body
-    var guest_email = req.body.guest_email;
-    var guest_name = req.body.guest_name;
-    var guest_surname = req.body.guest_surname;
+    let guest_email = req.body.guest_email;
+    let guest_name = req.body.guest_name;
+    let guest_surname = req.body.guest_surname;
 
     db.none("SELECT guest_email FROM Guest WHERE guest_email = $1", [guest_email])
     .then(async () => {
@@ -81,7 +81,7 @@ router.post("/api/guests/", async (req, res) => {
         if (guest_email != null && guest_name != null && guest_surname != null) {
             const guest_uuid = uuidv4();
 
-            var query = "INSERT INTO Guest (guest_uuid, guest_email, guest_name, guest_surname) "
+            let query = "INSERT INTO Guest (guest_uuid, guest_email, guest_name, guest_surname) "
             + "VALUES ($1, $2, $3, $4)"
 
             db.none(query, [guest_uuid, guest_email, guest_name, guest_surname])
@@ -105,16 +105,16 @@ router.post("/api/guests/", async (req, res) => {
 //NEW REGISTRATION FOR ONE EVENT AND GUEST
 router.post("/api/events/:eventId/registrations/:guestUuid", async(req, res) => {
     //Params
-    var event_id = req.params.eventId
-    var guest_uuid = req.params.guestUuid
+    let event_id = req.params.eventId
+    let guest_uuid = req.params.guestUuid
     //Body
-    var registration_doc_path = req.body.registration_doc_path
-    var registration_message = req.body.registration_message
+    let registration_doc_path = req.body.registration_doc_path
+    let registration_message = req.body.registration_message
     
      db.one("SELECT event_id, guest_uuid FROM Event, Guest WHERE event_id = $1 and guest_uuid = $2", 
         [event_id, guest_uuid])
     .then(() => {
-        var query = "INSERT INTO Registration "
+        let query = "INSERT INTO Registration "
         + "(event_id, guest_uuid, registration_doc_path, registration_message) "
         + "VALUES ($1, $2, $3, $4)";
 
@@ -134,15 +134,15 @@ router.post("/api/events/:eventId/registrations/:guestUuid", async(req, res) => 
 //NEW PARTICIPATION FOR ONE REGISTRATION
 router.post("/api/registrations/:registrationId", async(req, res) => {
     //Params
-    var registration_id = req.params.registrationId
+    let registration_id = req.params.registrationId
     //Body
-    var participation_rating = req.body.participation_rating
-    var participation_comment = req.body.participation_comment
+    let participation_rating = req.body.participation_rating
+    let participation_comment = req.body.participation_comment
         
     db.one("SELECT registration_id FROM Registration WHERE registration_id = $1", 
         [registration_id])
     .then(() => {
-        var query = "INSERT INTO Participation "
+        let query = "INSERT INTO Participation "
         + "(registration_id, participation_rating, participation_comment) "
         + "VALUES ($1, $2, $3)";
 
@@ -168,14 +168,14 @@ router.post("/api/registrations/:registrationId", async(req, res) => {
  */
 router.put("/api/registrations/:registrationId", async(req, res) => {
     //Params
-    var registration_id = req.params.registrationId
+    let registration_id = req.params.registrationId
     //Body
-    var registration_status = req.body.registration_status
+    let registration_status = req.body.registration_status
         
     db.one("SELECT registration_id FROM Registration WHERE registration_id = $1", 
         [registration_id])
     .then(() => {
-        var query = "UPDATE registration SET registration_status = $1 "
+        let query = "UPDATE registration SET registration_status = $1 "
         + "WHERE registration_id = $2 AND $1 IS NOT NULL";
 
         db.none(query, [registration_status, registration_id])
@@ -198,16 +198,15 @@ router.put("/api/registrations/:registrationId", async(req, res) => {
  */
 router.put("/api/guests/:guestUuid", async (req, res) => {
     //Params
-    var guest_uuid = req.params.guestUuid
+    let guest_uuid = req.params.guestUuid
     //Body
-    var guest_email = req.body.guest_email;
-    var guest_name = req.body.guest_name;
-    var guest_surname = req.body.guest_surname;
+    let guest_name = req.body.guest_name;
+    let guest_surname = req.body.guest_surname;
 
     db.one("SELECT guest_uuid FROM Guest WHERE guest_uuid = $1", [guest_uuid])
     .then(async () => {
 
-        var query = "UPDATE Guest SET guest_name = $1 WHERE guest_uuid = $3 AND $1 IS NOT NULL; "
+        let query = "UPDATE Guest SET guest_name = $1 WHERE guest_uuid = $3 AND $1 IS NOT NULL; "
         + "UPDATE Guest SET guest_surname = $2 WHERE guest_uuid = $3 AND $2 IS NOT NULL;"
 
         db.none(query, [guest_name, guest_surname, guest_uuid])
@@ -228,7 +227,7 @@ router.put("/api/guests/:guestUuid", async (req, res) => {
 //DELETE GUEST
 router.delete("/api/guests/:guestUuid", async (req, res) => {
     //Params
-    var guest_uuid = req.params.guestUuid
+    let guest_uuid = req.params.guestUuid
 
     db.one("SELECT guest_uuid FROM Guest WHERE guest_uuid = $1", [guest_uuid])
     .then(async () => {
