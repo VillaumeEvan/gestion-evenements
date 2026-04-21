@@ -1,6 +1,7 @@
 import { ArrowRight } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import Link from "next/link"
+import Image from "next/image"
 
 interface Error404Props {
   postcardImage?: string
@@ -22,7 +23,7 @@ export function Error404({
   subtext = "Don't worry — let's get you back to discover amazing events.",
   backButtonLabel = "Back to Events",
   backButtonHref = "/",
-}: Error404Props) {
+}: Readonly<Error404Props>) {
   return (
     <div className="min-h-screen flex items-center justify-center px-4 py-16">
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -55,11 +56,13 @@ style={{ fontWeight: 400, letterSpacing: "0.15em" }}
               className="relative p-3 shadow-2xl rotate-[4deg] hover:rotate-0 transition-transform duration-300 bg-white"
             >
   <div className="relative overflow-hidden bg-white">
-    <img
-                  src={postcardImage || "/placeholder.svg"}
-alt={postcardAlt}
-className="w-90 h-55 object-cover"
-  />
+    <Image
+      src={postcardImage || "/placeholder.svg"}
+      alt={postcardAlt}
+      width={360}
+      height={220}
+      className="w-90 h-55 object-cover"
+    />
   </div>
   </div>
 

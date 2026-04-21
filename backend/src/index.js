@@ -1,6 +1,50 @@
 import express from "express";
+import cookieParser from "cookie-parser";
+import dotenv from "dotenv";
+import db from "./db.js";
 
+import authRoutes from "./routes/auth.js";
+import userRoutes from "./routes/user.js";
+import channelRoutes from "./routes/channel.js";
+import projectRoutes from "./routes/project.js";
+
+
+
+dotenv.config();
 const app = express();
+
+// CORS middleware
+app.use((req, res, next) => {
+  res.header("Access-Control-Allow-Origin", "http://localhost:3000");
+  res.header("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS");
+  res.header("Access-Control-Allow-Headers", "Content-Type, Authorization");
+  res.header("Access-Control-Allow-Credentials", "true");
+  
+  if (req.method === "OPTIONS") {
+    return res.sendStatus(200);
+  }
+  next();
+});
+
+app.use(express.json());
+app.use(cookieParser());
+
+app.use("/api/auth", authRoutes);
+app.use("/api/user", userRoutes);
+app.use("/api/channel", channelRoutes);
+app.use("/api/project", projectRoutes);
+
+
+
+app.get("/api/test-db", async (req, res) => {
+  try {
+    const data = await db.manyOrNone('SELECT * FROM "user";');
+    res.json({ message: "Connexion réussie !", nb_utilisateurs: data.length, data });
+  } catch (error) {
+    console.error("Erreur DB:", error);
+    res.status(500).json({ error: "Impossible de contacter la base de données", details: error.message });
+  }
+});
 
 app.get("/health", (req, res) => {
   res.json({ ok: true, service: "backend", time: new Date().toISOString() });
