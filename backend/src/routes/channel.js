@@ -155,7 +155,7 @@ router.delete("/:channelId", async (req, res) => {
             DELETE FROM channel 
             WHERE channel_id = $1 
         `;
-        const result = await db.result(query, [channelId]);
+        await db.result(query, [channelId]);
 
         res.json({ success: true, message: "Le channel a été supprimé."});
 
