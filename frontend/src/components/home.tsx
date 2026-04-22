@@ -85,9 +85,9 @@ export default function ChooseJourney() {
                   </div>
                 </div>
               </div>
-              <button className="cursor-pointer group w-full py-5 rounded-3xl border-2 border-slate-900/10 text-slate-900 font-bold text-sm tracking-widest uppercase transition-all hover:bg-slate-900/5 active:scale-[0.98] flex items-center justify-center gap-3">
+              <Link href="/participant" className="cursor-pointer group w-full py-5 rounded-3xl border-2 border-slate-900/10 text-slate-900 font-bold text-sm tracking-widest uppercase transition-all hover:bg-slate-900/5 active:scale-[0.98] flex items-center justify-center gap-3">
                 TROUVER UN ÉVÉNEMENT <ArrowUpRight className="w-5 h-5 group-hover:rotate-45 transition-transform" />
-              </button>
+              </Link>
             </div>
           </div>
           {/* Footer */}
