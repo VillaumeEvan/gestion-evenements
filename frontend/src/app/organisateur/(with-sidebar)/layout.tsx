@@ -43,7 +43,9 @@ export default function OrganisateurLayout({
       </div>
 
       {showGlobalSidebar && sidebarOpen && (
-        <div
+        <button
+          type="button"
+          aria-label="Fermer le menu"
           className="fixed inset-0 z-20 bg-black/20 lg:hidden"
           onClick={() => setSidebarOpen(false)}
         />

@@ -17,7 +17,7 @@ export default function OrganisateurLayout({
   const session = MOCK_ORGANIZER_SESSION;
 
   useEffect(() => {
-    const mediaQuery = window.matchMedia("(min-width: 1024px)");
+    const mediaQuery = globalThis.matchMedia("(min-width: 1024px)");
 
     const syncSidebarForDesktop = (event: MediaQueryListEvent | MediaQueryList) => {
       if (event.matches) {

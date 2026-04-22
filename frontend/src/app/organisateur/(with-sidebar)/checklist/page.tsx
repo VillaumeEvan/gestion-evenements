@@ -62,6 +62,8 @@ type TaskRow = {
   task_budget: number;
 };
 
+type Stage = "before" | "during" | "after";
+
 const eventRow: EventRow = {
   event_id: 1,
   event_name: "Nom de l'evenement",
@@ -199,7 +201,7 @@ export default function OrganizerChecklistPage() {
   const [taskRows, setTaskRows] = useState<TaskRow[]>(initialTaskRows);
   const [channelRows, setChannelRows] = useState<ChannelRow[]>(initialChannelRows);
   const [channelTeamRows, setChannelTeamRows] = useState(initialChannelTeamRows);
-  const [activeStage, setActiveStage] = useState<"before" | "during" | "after">("before");
+  const [activeStage, setActiveStage] = useState<Stage>("before");
   const [showAddForm, setShowAddForm] = useState(false);
   const [showChannelSettings, setShowChannelSettings] = useState(false);
   const [selectedChannelId, setSelectedChannelId] = useState<number>(initialChannelRows[0]?.channel_id ?? 0);
@@ -315,7 +317,7 @@ export default function OrganizerChecklistPage() {
     setTaskRows((prev) => prev.filter((task) => String(task.task_id) !== taskId));
   };
 
-  const handleAddTask = (e: React.FormEvent) => {
+  const handleAddTask = (e: React.SyntheticEvent) => {
     if (!canManageTasks) {
       return;
     }
@@ -359,7 +361,7 @@ export default function OrganizerChecklistPage() {
     setShowAddForm(false);
   };
 
-  const handleCreateChannel = (e: React.FormEvent) => {
+  const handleCreateChannel = (e: React.SyntheticEvent) => {
     if (!canManageChannelSettings) {
       return;
     }
@@ -547,8 +549,9 @@ export default function OrganizerChecklistPage() {
               <p className="text-sm font-semibold text-gray-900">Affectation equipe</p>
               <p className="text-xs text-gray-500">Channel: {selectedChannel.channel_name}</p>
 
-              <label className="block text-xs font-medium text-gray-700">Chef de channel</label>
+              <label htmlFor="channel-chef-select" className="block text-xs font-medium text-gray-700">Chef de channel</label>
               <select
+                id="channel-chef-select"
                 value={selectedTeam?.chef_user_uuid ?? ""}
                 onChange={(e) => handleChefChange(e.target.value)}
                 className="w-full rounded-md border border-gray-200 px-2 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-500"
@@ -632,7 +635,7 @@ export default function OrganizerChecklistPage() {
               onBudgetChange={(value) =>
                 setNewTask((prev) => ({
                   ...prev,
-                  taskBudget: Number(value) >= 0 ? Number(value) : 0,
+                  taskBudget: Math.max(0, Number(value)),
                   channelId: selectedChannel?.channel_id ?? prev.channelId,
                 }))
               }
@@ -659,7 +662,7 @@ function deriveStageFromDeadline(
   deadlineIso: string,
   eventStartIso: string,
   eventEndIso: string
-): "before" | "during" | "after" {
+): Stage {
   const deadline = new Date(deadlineIso).getTime();
   const eventStart = new Date(eventStartIso).getTime();
   const eventEnd = new Date(eventEndIso).getTime();
@@ -676,7 +679,7 @@ function deriveStageFromDeadline(
 }
 
 function defaultDeadlineForStage(
-  stage: "before" | "during" | "after",
+  stage: Stage,
   event: EventRow
 ): string {
   const eventStart = new Date(event.event_date_start);

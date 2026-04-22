@@ -43,21 +43,37 @@ export function OrganizerSidebar({
   compact = false,
 }: Readonly<OrganizerSidebarProps>) {
   const pathname = usePathname();
+  const sidebarClosed = !sidebarOpen;
+
+  let asideStateClasses = "hidden lg:block lg:w-16 lg:translate-x-0";
+  if (sidebarOpen) {
+    asideStateClasses = compact
+      ? "w-16 translate-x-0 lg:w-64"
+      : "w-64 translate-x-0";
+  }
 
   return (
     <aside
-      className={`fixed left-0 top-[73px] z-30 h-[calc(100vh-73px)] border-r border-cyan-100 bg-white transition-all duration-300 lg:sticky ${
-        sidebarOpen
-          ? compact
-            ? "w-16 translate-x-0 lg:w-64"
-            : "w-64 translate-x-0"
-          : "hidden lg:block lg:w-16 lg:translate-x-0"
-      }`}
+      className={`fixed left-0 top-[73px] z-30 h-[calc(100vh-73px)] border-r border-cyan-100 bg-white transition-all duration-300 lg:sticky ${asideStateClasses}`}
     >
       <nav className={`space-y-1 ${compact ? "p-2 lg:p-4" : "p-4"}`}>
         {organizerModules.map((module) => {
           const isActive = pathname === module.href;
           const Icon = module.icon;
+
+          let itemLayoutClasses = "";
+          if (sidebarClosed) {
+            itemLayoutClasses = "justify-center px-2";
+          } else if (compact) {
+            itemLayoutClasses = "justify-center px-2 lg:justify-start lg:px-4";
+          }
+
+          let itemLabelClasses = "";
+          if (sidebarClosed) {
+            itemLabelClasses = "hidden";
+          } else if (compact) {
+            itemLabelClasses = "hidden lg:inline";
+          }
 
           return (
             <Link
@@ -72,25 +88,11 @@ export function OrganizerSidebar({
                 isActive
                   ? "bg-gradient-to-r from-cyan-50 to-blue-50 text-cyan-600 shadow-sm"
                   : "text-gray-600 hover:bg-cyan-50/50"
-              } ${
-                !sidebarOpen
-                  ? "justify-center px-2"
-                  : compact
-                  ? "justify-center px-2 lg:justify-start lg:px-4"
-                  : ""
-              }`}
+              } ${itemLayoutClasses}`}
               title={module.label}
             >
               <Icon className="h-5 w-5 flex-shrink-0" />
-              <span
-                className={`text-sm font-medium ${
-                  !sidebarOpen
-                    ? "hidden"
-                    : compact
-                    ? "hidden lg:inline"
-                    : ""
-                }`}
-              >
+              <span className={`text-sm font-medium ${itemLabelClasses}`}>
                 {module.label}
               </span>
             </Link>
