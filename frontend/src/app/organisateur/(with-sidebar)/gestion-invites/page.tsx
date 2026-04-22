@@ -99,7 +99,7 @@ export default function OrganizerGuestManagementPage() {
     };
   }, [guests]);
 
-  const handleAddGuest = (e: React.FormEvent) => {
+  const handleAddGuest = (e: React.SyntheticEvent) => {
     e.preventDefault();
 
     const idSeed = Date.now();
@@ -147,7 +147,7 @@ export default function OrganizerGuestManagementPage() {
   };
 
   const handleDeleteGuest = (guestId: string) => {
-    const shouldDelete = window.confirm(
+    const shouldDelete = globalThis.confirm(
       "Voulez-vous vraiment supprimer ce participant ?"
     );
 
