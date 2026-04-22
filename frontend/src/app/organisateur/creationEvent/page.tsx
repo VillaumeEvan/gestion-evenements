@@ -1,8 +1,11 @@
 'use client';
 
+import { useRouter } from 'next/navigation';
 import { EventCreationForm, type EventFormData } from '@/components/event-creation-form';
 
 export default function Form3Page() {
+  const router = useRouter();
+
   const handleSubmit = async (data: EventFormData) => {
   console.log("Form submitted:", data);
 
@@ -38,6 +41,7 @@ export default function Form3Page() {
 
   const handleClose = () => {
     console.log('Form closed');
+    router.push('/organisateur');
   };
 
   return (
