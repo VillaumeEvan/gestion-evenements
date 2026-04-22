@@ -75,7 +75,15 @@ export default function OrganizerHomePage() {
   return (
     <section className="min-h-[calc(100vh-90px)] bg-[#e9f8fd] px-4 py-8 sm:px-8 sm:py-10 lg:px-14">
       <div className="mx-auto w-full max-w-5xl">
-        <h2 className="text-4xl font-extrabold tracking-tight text-slate-950">Vos evenements</h2>
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <h2 className="text-4xl font-extrabold tracking-tight text-slate-950">Vos evenements</h2>
+          <Link
+            href="/organisateur/creationEvent"
+            className="inline-flex h-12 items-center justify-center rounded-xl bg-gradient-to-r from-cyan-500 to-blue-500 px-6 text-sm font-bold text-white transition-opacity hover:opacity-90"
+          >
+            Cree un nouvel evenement
+          </Link>
+        </div>
 
         <div className="mt-8 border-b border-cyan-100">
           <div className="flex items-center gap-8 text-3xl">
