@@ -1,7 +1,6 @@
 'use client';
 
 import { EventCreationForm, type EventFormData } from '@/components/event-creation-form';
-import Navbar from '@/components/navbar';
 
 export default function Form3Page() {
   const handleSubmit = async (data: EventFormData) => {
@@ -43,7 +42,6 @@ export default function Form3Page() {
 
   return (
     <div>
-      <Navbar showLoginButton={false} />
       <EventCreationForm
         onSubmit={handleSubmit}
         onSaveDraft={handleSaveDraft}
