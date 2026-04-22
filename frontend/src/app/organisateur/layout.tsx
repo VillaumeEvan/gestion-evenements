@@ -20,7 +20,8 @@ export default function OrganisateurLayout({
   const router = useRouter();
   const session = MOCK_ORGANIZER_SESSION;
   const isEventManager = session.role === "event_manager";
-  const showGlobalSidebar = isEventManager;
+  const isOrganizerHomeRoute = pathname === "/organisateur";
+  const showGlobalSidebar = isEventManager && !isOrganizerHomeRoute;
   const isChecklistRoute = pathname.startsWith("/organisateur/checklist");
   const compactSidebar = isChecklistRoute;
 
