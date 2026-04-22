@@ -56,9 +56,9 @@ export default function ChooseJourney() {
                   </div>
                 </div>
               </div>
-              <button className="cursor-pointer group w-full py-5 rounded-3xl bg-slate-900 text-white font-bold text-sm tracking-widest uppercase transition-all hover:bg-slate-800 hover:shadow-xl active:scale-[0.98] flex items-center justify-center gap-3">
+              <Link href="/auth" className="cursor-pointer group w-full py-5 rounded-3xl bg-slate-900 text-white font-bold text-sm tracking-widest uppercase transition-all hover:bg-slate-800 hover:shadow-xl active:scale-[0.98] flex items-center justify-center gap-3">
                 ACCÉDER AU TABLEAU DE BORD <ArrowUpRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
-              </button>
+              </Link>
             </div>
             {/* Participant */}
             <div className="bg-white/70 backdrop-blur-[20px] border border-white/50 shadow-[0_4px_6px_-1px_rgba(0,0,0,0.02),0_2px_4px_-1px_rgba(0,0,0,0.01)] hover:border-blue-600/20 hover:shadow-[0_20px_25px_-5px_rgba(0,0,0,0.05),0_10px_10px_-5px_rgba(0,0,0,0.02)] rounded-[2rem] p-10 flex flex-col transition-all duration-700 hover:-translate-y-2">
