@@ -1,4 +1,7 @@
+"use client";
+
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Bell, Calendar, LogOut, Menu, X } from "lucide-react";
 import {
   getRoleLabel,
@@ -15,6 +18,7 @@ export function OrganizerTopbar({
   sidebarOpen,
   onToggleSidebar,
 }: Readonly<OrganizerTopbarProps>) {
+  const router = useRouter();
   const {
     session: { userId, userName, role },
   } = useOrganizerAuth();
@@ -26,6 +30,18 @@ export function OrganizerTopbar({
     markAllAsRead,
     refresh,
   } = useOrganizerNotifications(userId);
+
+  const handleLogout = () => {
+    // Best-effort cleanup of client-side auth/session artifacts.
+    localStorage.removeItem("userEmail");
+    localStorage.removeItem("authToken");
+    localStorage.removeItem("organizerSession");
+    sessionStorage.removeItem("authToken");
+    sessionStorage.removeItem("organizerSession");
+
+    router.push("/");
+    router.refresh();
+  };
 
   return (
     <header className="sticky top-0 z-40 border-b border-cyan-100 bg-white">
@@ -145,6 +161,8 @@ export function OrganizerTopbar({
               <p className="text-xs text-gray-500">{getRoleLabel(role)}</p>
             </div>
             <button
+              type="button"
+              onClick={handleLogout}
               className="group rounded-lg p-2 transition-colors hover:bg-red-50"
               title="Deconnexion"
               aria-label="Deconnexion"
