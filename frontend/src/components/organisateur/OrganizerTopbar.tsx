@@ -44,7 +44,7 @@ export function OrganizerTopbar({
               )}
             </button>
 
-            <div className="flex items-center gap-3">
+            <Link href="/organisateur" className="flex items-center gap-3 rounded-lg px-1 py-1">
               <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-gradient-to-br from-cyan-400 to-blue-500">
                 <span className="text-lg font-bold text-white"><Calendar className="h-5 w-5 text-white-600" /></span>
               </div>
@@ -52,7 +52,7 @@ export function OrganizerTopbar({
                 <h1 className="text-xl font-semibold text-gray-900">EventFlow</h1>
                 <p className="text-xs text-gray-500">Organisez votre Evenement</p>
               </div>
-            </div>
+            </Link>
           </div>
 
           <div className="flex items-center gap-3">
