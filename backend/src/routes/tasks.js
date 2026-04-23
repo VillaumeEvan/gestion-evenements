@@ -103,11 +103,11 @@ router.get("/api/users/:userUuid/tasks", (req, res) => {
     //Params
     let user_uuid = req.params.userUuid
     
-    let query = "SELECT * FROM Users WHERE user_uuid = $1;"
+    let query = "SELECT * FROM \"user\" WHERE user_uuid = $1;"
     
     db.one(query, [user_uuid])
     .then(() => {
-        query = "SELECT task_id, task_name, task_status, task_description, task_budget "
+        query = "SELECT task_id, task_name, task_status, task_description, task_budget, "
         + "task_deadline, task_created_at, task_modified_at FROM Task "
         + "NATURAL JOIN UserTask "
         + "WHERE user_uuid = $1;"
@@ -125,7 +125,7 @@ router.get("/api/users/:userUuid/tasks", (req, res) => {
     })
     .catch((error) => {
         if (error instanceof pgp.errors.QueryResultError) {
-            res.status(404).json({details:`User with user_id ${user_uuid} does not exist.`})
+            return res.status(404).json({details:`User with user_id ${user_uuid} does not exist.`})
         }
         else {
             console.log('ERROR:', error)
@@ -145,11 +145,11 @@ router.get("/api/tasks/:taskId/assignedUsers", (req, res) => {
     .then(() => {
         query = "SELECT user_uuid, user_name, user_email, user_picture_path, is_admin, "
         + "user_created_at, user_modified_at "
-        + "FROM Users NATURAL JOIN UserTask WHERE task_id = $1"
+        + "FROM \"user\" NATURAL JOIN UserTask WHERE task_id = $1"
     
         db.manyOrNone(query, [task_id])
         .then((data) => {
-            res.status(200).json({"data" : data})
+            return res.status(200).json({"data" : data})
         })
         .catch((error) => {
             console.log('ERROR:', error)
@@ -158,7 +158,7 @@ router.get("/api/tasks/:taskId/assignedUsers", (req, res) => {
     })
     .catch((error) => {
         if (error instanceof pgp.errors.QueryResultError) {
-            res.status(404).json({details:`Task with task_id ${task_id} does not exist.`})
+             return res.status(404).json({details:`Task with task_id ${task_id} does not exist.`})
         }
       console.log('ERROR:', error)
       res.status(500).json({details: error.message });
@@ -180,10 +180,16 @@ router.post("/api/channel/:channelId/tasks", (req, res) => {
     
     let query = "INSERT INTO Task (channel_id, task_name, task_description, task_deadline, task_budget)"  
     + "VALUES ($1, $2, $3, $4, $5)"
+    + "RETURNING task_id";
 
-    db.none(query, [channel_id, task_name, task_description, task_deadline, task_budget])
-    .then(() => {
-        res.status(204).send()
+    db.one(query, [channel_id, task_name, task_description, task_deadline, task_budget])
+    .then((data) => {
+        res.status(201).json({
+            message: "Task created successfully",
+            data: {
+                task_id: data.task_id
+            }
+        });
     })
     .catch((error) => {
         console.log('ERROR:', error)
@@ -274,7 +280,7 @@ router.put("/api/tasks/:taskId", (req, res) => {
     db.one(query, [task_id])
     .then((data)=>{
         if (new Date(data.task_created_at) > new Date(task_deadline)) {
-            res.status(422).json({details:`Task deadline ${task_deadline} is not conformed.`})
+            return res.status(422).json({details:`Task deadline ${task_deadline} is not conformed.`})
         }
         else {
             query = "UPDATE Task SET task_status = $1 WHERE task_id = $5 AND $1 IS NOT NULL;"  
@@ -318,7 +324,7 @@ router.delete("/api/tasks/:taskId", (req, res) => {
     .then(() => {
         query = "DELETE FROM Task WHERE task_id = $1;"
 
-        db.none(query, [taskId])
+        db.none(query, [task_id])
         .then(() => {
             res.status(204).send()
         })
@@ -328,7 +334,7 @@ router.delete("/api/tasks/:taskId", (req, res) => {
     })
     .catch((error) => {
         if (error instanceof pgp.errors.QueryResultError) {
-            res.status(404).json({details:`Task_id ${task_id} does not exist.`})
+            return res.status(404).json({details:`Task_id ${task_id} does not exist.`})
         }
         else {
             console.log('ERROR:', error)

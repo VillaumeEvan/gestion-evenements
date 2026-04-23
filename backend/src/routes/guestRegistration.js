@@ -85,7 +85,10 @@ router.post("/api/guests/", async (req, res) => {
             + "VALUES ($1, $2, $3, $4)"
 
             db.none(query, [guest_uuid, guest_email, guest_name, guest_surname])
-            .then(() => res.status(204).send())
+            .then(() => res.status(201).send({ 
+                        message: "Guest created",
+                        data: { guest_uuid: guest_uuid } 
+                        }))
             .catch((error) => res.status(error).send({details:error.message}))
         }
         else {
@@ -116,10 +119,18 @@ router.post("/api/events/:eventId/registrations/:guestUuid", async(req, res) => 
     .then(() => {
         let query = "INSERT INTO Registration "
         + "(event_id, guest_uuid, registration_doc_path, registration_message) "
-        + "VALUES ($1, $2, $3, $4)";
+        + "VALUES ($1, $2, $3, $4)"
+        + "RETURNING registration_id";
 
-        db.none(query, [event_id, guest_uuid, registration_doc_path, registration_message])
-        .then(() => {res.status(204).send()})
+        db.one(query, [event_id, guest_uuid, registration_doc_path, registration_message])
+        .then((data) => {
+            res.status(201).send({
+                message: "Registration created successfully",
+                data: {
+                    registration_id: data.registration_id
+                }
+            });
+        })
         .catch((error) => {res.status(500).send({details:error.message})})
     })
     .catch((error) => {
@@ -231,7 +242,13 @@ router.delete("/api/guests/:guestUuid", async (req, res) => {
 
     db.one("SELECT guest_uuid FROM Guest WHERE guest_uuid = $1", [guest_uuid])
     .then(async () => {
-
+        const deleteParticipations = `
+                DELETE FROM Participation 
+                WHERE registration_id IN (
+                    SELECT registration_id FROM Registration WHERE guest_uuid = $1
+                )`;
+        db.none(deleteParticipations, [guest_uuid]);
+        db.none("DELETE FROM Registration WHERE guest_uuid = $1", [guest_uuid]);
         db.none("DELETE FROM Guest WHERE guest_uuid = $1", [guest_uuid])
         .then(() => res.status(204).send())
         .catch((error) => res.status(error).send({details:error.message}));
