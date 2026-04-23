@@ -11,18 +11,18 @@ export const router = express.Router();
  * Add a member in an event with a certain role
  * Requires the requester to be the owner of the event
  */
-router.post("/api/events/:eventId/promotion/:receiverId", async (req, res) => {
+router.post("/api/event/:eventId/promotion/:receiverUuid", async (req, res) => {
     // Params
-    var event_id = req.params.eventId
-    var receiver_uuid = req.params.receiverId
+    let event_id = req.params.eventId
+    let receiver_uuid = req.params.receiverUuid
 
     // Body
-    var requester_uuid = req.body.requester_uuid
-    var user_role = req.body.user_role
+    let requester_uuid = req.body.requester_uuid
+    let user_role = req.body.user_role
 
     if (['member', 'manager'].includes(user_role)) {
 
-        var query = "SELECT * FROM UserEvent "
+        let query = "SELECT * FROM UserEvent "
         + "WHERE event_id = $1 AND user_uuid = $2 AND user_role = 'owner'";
 
         db.one(query, [event_id, requester_uuid])
@@ -54,18 +54,18 @@ router.post("/api/events/:eventId/promotion/:receiverId", async (req, res) => {
  * Requires the requester to be the owner of the event
  * If the member isn't on the event yet, they are automatically added
  */
-router.post("/api/channels/:channelId/promotion/:receiverUuid", async (req, res) => {
+router.post("/api/channel/:channelId/promotion/:receiverUuid", async (req, res) => {
     // Params
-    var channel_id = req.params.channelId
-    var receiver_uuid = req.params.receiverUuid
+    let channel_id = req.params.channelId
+    let receiver_uuid = req.params.receiverUuid
 
     // Body
-    var requester_uuid = req.body.requester_uuid
-    var user_role = req.body.user_role
+    let requester_uuid = req.body.requester_uuid
+    let user_role = req.body.user_role
 
     if (['member', 'manager'].includes(user_role)) {
 
-        var query = "SELECT * FROM UserChannel as uc NATURAL JOIN Channel "
+        let query = "SELECT * FROM UserChannel as uc NATURAL JOIN Channel "
         + "JOIN UserEvent as ue ON channel.event_id = ue.event_id "
         + "WHERE channel_id = $1 AND uc.user_uuid = $2 AND ue.user_role = 'owner'";
         
@@ -112,20 +112,19 @@ router.post("/api/channels/:channelId/promotion/:receiverUuid", async (req, res)
  * Modify the role of a member within an event
  * Requires the requester to be the owner of the event
  */
-router.put("/api/events/:eventId/promotion/:receiverUuid", async (req, res) => {
+router.put("/api/event/:eventId/promotion/:receiverUuid", async (req, res) => {
     // Params
-    var event_id = req.params.eventId
-    var receiver_uuid = req.params.receiverUuid
+    let event_id = req.params.eventId
+    let receiver_uuid = req.params.receiverUuid
 
     // Body
-    var requester_uuid = req.body.requester_uuid
-    var user_role = req.body.user_role
+    let requester_uuid = req.body.requester_uuid
+    let user_role = req.body.user_role
 
     if (['member', 'manager'].includes(user_role)) {
 
-
         //Checks that the users are in table
-        var query = "SELECT * FROM UserEvent as u1, UserEvent as u2 "
+        let query = "SELECT * FROM UserEvent as u1, UserEvent as u2 "
         + "WHERE u1.event_id = $1 AND u1.user_uuid = $2 AND u1.user_role = 'owner' "
         + "AND u2.event_id = $1 AND u2.user_uuid = $3";
 
@@ -151,18 +150,18 @@ router.put("/api/events/:eventId/promotion/:receiverUuid", async (req, res) => {
 });
 
 
-router.put("/api/channels/:channelId/promotion/:receiverUuid", async (req, res) => {
+router.put("/api/channel/:channelId/promotion/:receiverUuid", async (req, res) => {
     // Params
-    var channel_id = req.params.channelId
-    var receiver_uuid = req.params.receiverUuid
+    let channel_id = req.params.channelId
+    let receiver_uuid = req.params.receiverUuid
 
     // Body
-    var requester_uuid = req.body.requester_uuid
-    var user_role = req.body.user_role
+    let requester_uuid = req.body.requester_uuid
+    let user_role = req.body.user_role
 
     if (['member', 'manager'].includes(user_role)) {
 
-        var query = "SELECT * FROM UserEvent as u1, UserChannel as u2 "
+        let query = "SELECT * FROM UserEvent as u1, UserChannel as u2 "
         + "WHERE u1.event_id = (SELECT event_id FROM Channel WHERE channel_id = $1) "
         + "AND u1.user_uuid = $2 AND u1.user_role = 'owner' "
         + "AND u2.channel_id = $1 AND u2.user_uuid = $3";
@@ -190,14 +189,14 @@ router.put("/api/channels/:channelId/promotion/:receiverUuid", async (req, res) 
 
     //--------------------------------- DELETE ---------------------------------//
 
-    router.delete("/api/events/:eventId/promotion/:receiverId", async (req, res) => {
+    router.delete("/api/event/:eventId/promotion/:receiverUuid", async (req, res) => {
         // Params
-        var event_id = req.params.eventId
-        var receiver_uuid = req.params.receiverId
+        let event_id = req.params.eventId
+        let receiver_uuid = req.params.receiverUuid
         // Body
-        var requester_uuid = req.body.requester_uuid
+        let requester_uuid = req.body.requester_uuid
 
-        var query = "SELECT * FROM UserEvent as u1, UserEvent as u2 "
+        let query = "SELECT * FROM UserEvent as u1, UserEvent as u2 "
         + "WHERE u1.event_id = $1 AND u1.user_uuid = $2 AND u1.user_role = 'owner' "
         + "AND u2.event_id = $1 AND u2.user_uuid = $3 AND $1 != $2";
 
@@ -226,15 +225,15 @@ router.put("/api/channels/:channelId/promotion/:receiverUuid", async (req, res) 
 
 });
 
-router.delete("/api/channels/:channelId/promotion/:receiverUuid", async (req, res) => {
+router.delete("/api/channel/:channelId/promotion/:receiverUuid", async (req, res) => {
     // Params
-    var channel_id = req.params.channelId
-    var receiver_uuid = req.params.receiverUuid
+    let channel_id = req.params.channelId
+    let receiver_uuid = req.params.receiverUuid
 
     // Body
-    var requester_uuid = req.body.requester_uuid
+    let requester_uuid = req.body.requester_uuid
 
-    var query = "SELECT * FROM UserEvent as u1, UserChannel as u2 "
+    let query = "SELECT * FROM UserEvent as u1, UserChannel as u2 "
     + "WHERE u1.event_id = (SELECT event_id FROM Channel WHERE channel_id = $1) "
     + "AND u1.user_uuid = $2 AND u1.user_role = 'owner' "
     + "AND u2.channel_id = $1 AND u2.user_uuid = $3";

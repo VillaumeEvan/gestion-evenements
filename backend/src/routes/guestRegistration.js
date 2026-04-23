@@ -10,7 +10,7 @@ export const router = express.Router();
 //--------------------------------- GET ---------------------------------//
 
 //GET ONE GUEST
-router.get("/api/guests/:guestUuid", async(req, res) => {
+router.get("/api/guest/:guestUuid", async(req, res) => {
     let guest_uuid = req.params.guestUuid
 
     db.one("SELECT * FROM Guest WHERE guest_uuid = $1", [guest_uuid])
@@ -24,7 +24,7 @@ router.get("/api/guests/:guestUuid", async(req, res) => {
 })
 
 //GET REGISTRATIONS FROM ONE EVENT
-router.get("/api/events/:eventId/registrations", async(req, res) => {
+router.get("/api/event/:eventId/registration", async(req, res) => {
     let event_id = req.params.eventId
 
     db.one("SELECT event_id FROM Event WHERE event_id = $1", [event_id])
@@ -43,7 +43,7 @@ router.get("/api/events/:eventId/registrations", async(req, res) => {
 
 
 //GET PARTICIPATION FOR ONE EVENT
-router.get("/api/events/:eventId/participations", async(req, res) => {
+router.get("/api/event/:eventId/participation", async(req, res) => {
     let event_id = req.params.eventId
 
     db.one("SELECT event_id FROM Event WHERE event_id = $1", [event_id])
@@ -69,7 +69,7 @@ router.get("/api/events/:eventId/participations", async(req, res) => {
 /**
  * We assume that, if given, the mail and info are not 0-size strings and are in correct forms
  */
-router.post("/api/guests/", async (req, res) => {
+router.post("/api/guest/", async (req, res) => {
     //Body
     let guest_email = req.body.guest_email;
     let guest_name = req.body.guest_name;
@@ -85,7 +85,10 @@ router.post("/api/guests/", async (req, res) => {
             + "VALUES ($1, $2, $3, $4)"
 
             db.none(query, [guest_uuid, guest_email, guest_name, guest_surname])
-            .then(() => res.status(204).send())
+            .then(() => res.status(201).send({ 
+                        message: "Guest created",
+                        data: { guest_uuid: guest_uuid } 
+                        }))
             .catch((error) => res.status(error).send({details:error.message}))
         }
         else {
@@ -103,7 +106,7 @@ router.post("/api/guests/", async (req, res) => {
 
 
 //NEW REGISTRATION FOR ONE EVENT AND GUEST
-router.post("/api/events/:eventId/registrations/:guestUuid", async(req, res) => {
+router.post("/api/event/:eventId/registration/:guestUuid", async(req, res) => {
     //Params
     let event_id = req.params.eventId
     let guest_uuid = req.params.guestUuid
@@ -116,10 +119,18 @@ router.post("/api/events/:eventId/registrations/:guestUuid", async(req, res) => 
     .then(() => {
         let query = "INSERT INTO Registration "
         + "(event_id, guest_uuid, registration_doc_path, registration_message) "
-        + "VALUES ($1, $2, $3, $4)";
+        + "VALUES ($1, $2, $3, $4)"
+        + "RETURNING registration_id";
 
-        db.none(query, [event_id, guest_uuid, registration_doc_path, registration_message])
-        .then(() => {res.status(204).send()})
+        db.one(query, [event_id, guest_uuid, registration_doc_path, registration_message])
+        .then((data) => {
+            res.status(201).send({
+                message: "Registration created successfully",
+                data: {
+                    registration_id: data.registration_id
+                }
+            });
+        })
         .catch((error) => {res.status(500).send({details:error.message})})
     })
     .catch((error) => {
@@ -132,7 +143,7 @@ router.post("/api/events/:eventId/registrations/:guestUuid", async(req, res) => 
 })
 
 //NEW PARTICIPATION FOR ONE REGISTRATION
-router.post("/api/registrations/:registrationId", async(req, res) => {
+router.post("/api/registration/:registrationId", async(req, res) => {
     //Params
     let registration_id = req.params.registrationId
     //Body
@@ -166,7 +177,7 @@ router.post("/api/registrations/:registrationId", async(req, res) => {
  * MODIFY REGISTRATION 
  * Modify status or none
  */
-router.put("/api/registrations/:registrationId", async(req, res) => {
+router.put("/api/registration/:registrationId", async(req, res) => {
     //Params
     let registration_id = req.params.registrationId
     //Body
@@ -196,7 +207,7 @@ router.put("/api/registrations/:registrationId", async(req, res) => {
  * MODIFY GUEST INFORMATIONS
  * Modify either name, surname or none 
  */
-router.put("/api/guests/:guestUuid", async (req, res) => {
+router.put("/api/guest/:guestUuid", async (req, res) => {
     //Params
     let guest_uuid = req.params.guestUuid
     //Body
@@ -225,13 +236,19 @@ router.put("/api/guests/:guestUuid", async (req, res) => {
 //--------------------------------- DELETE ---------------------------------//
 
 //DELETE GUEST
-router.delete("/api/guests/:guestUuid", async (req, res) => {
+router.delete("/api/guest/:guestUuid", async (req, res) => {
     //Params
     let guest_uuid = req.params.guestUuid
 
     db.one("SELECT guest_uuid FROM Guest WHERE guest_uuid = $1", [guest_uuid])
     .then(async () => {
-
+        const deleteParticipations = `
+                DELETE FROM Participation 
+                WHERE registration_id IN (
+                    SELECT registration_id FROM Registration WHERE guest_uuid = $1
+                )`;
+        db.none(deleteParticipations, [guest_uuid]);
+        db.none("DELETE FROM Registration WHERE guest_uuid = $1", [guest_uuid]);
         db.none("DELETE FROM Guest WHERE guest_uuid = $1", [guest_uuid])
         .then(() => res.status(204).send())
         .catch((error) => res.status(error).send({details:error.message}));

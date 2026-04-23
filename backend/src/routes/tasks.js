@@ -5,15 +5,14 @@ import pgp from "pg-promise";
 
 export const router = express.Router();
 
-
 //--------------------------------- GET ---------------------------------//
 
 //GET ONE TASK 
-router.get("/api/tasks/:taskId", async(req, res) => {
+router.get("/api/task/:taskId", async(req, res) => {
     //Params
-    var task_id = req.params.taskId
+    let task_id = req.params.taskId
 
-    var query = "SELECT * FROM Task WHERE task_id = $1;"
+    let query = "SELECT * FROM Task WHERE task_id = $1;"
     db.one(query, [task_id])
     .then((data) => {
         res.json({"data" : data });
@@ -30,11 +29,11 @@ router.get("/api/tasks/:taskId", async(req, res) => {
 });
 
 //LIST ALL TASKS FOR ONE PROJECT
-router.get("/api/events/:eventId/tasks", (req, res) => {
+router.get("/api/event/:eventId/task", (req, res) => {
     //Params
-    var event_id = req.params.eventId
+    let event_id = req.params.eventId
     
-    var query = "SELECT * FROM Event WHERE event_id = $1;"
+    let query = "SELECT * FROM Event WHERE event_id = $1;"
     db.one(query, [event_id])
     .then(() => {
         query = "SELECT task_id, task_name, task_status, task_description, task_budget "
@@ -65,11 +64,11 @@ router.get("/api/events/:eventId/tasks", (req, res) => {
 });
 
 //LIST ALL TASKS FOR ONE CHANNEL
-router.get("/api/channels/:channelId/tasks", (req, res) => {
+router.get("/api/channel/:channelId/task", (req, res) => {
     //Params
-    var channel_id = req.params.channelId
+    let channel_id = req.params.channelId
     
-    var query = "SELECT * FROM Channel WHERE channel_id = $1;"
+    let query = "SELECT * FROM Channel WHERE channel_id = $1;"
     
     db.one(query, [channel_id])
     .then(() => {
@@ -100,15 +99,15 @@ router.get("/api/channels/:channelId/tasks", (req, res) => {
 });
 
 //LIST ALL TASKS FOR ONE USER
-router.get("/api/users/:userUuid/tasks", (req, res) => {
+router.get("/api/user/:userUuid/task", (req, res) => {
     //Params
-    var user_uuid = req.params.userUuid
+    let user_uuid = req.params.userUuid
     
-    var query = "SELECT * FROM Users WHERE user_uuid = $1;"
+    let query = "SELECT * FROM \"user\" WHERE user_uuid = $1;"
     
     db.one(query, [user_uuid])
     .then(() => {
-        query = "SELECT task_id, task_name, task_status, task_description, task_budget "
+        query = "SELECT task_id, task_name, task_status, task_description, task_budget, "
         + "task_deadline, task_created_at, task_modified_at FROM Task "
         + "NATURAL JOIN UserTask "
         + "WHERE user_uuid = $1;"
@@ -126,7 +125,7 @@ router.get("/api/users/:userUuid/tasks", (req, res) => {
     })
     .catch((error) => {
         if (error instanceof pgp.errors.QueryResultError) {
-            res.status(404).json({details:`User with user_id ${user_uuid} does not exist.`})
+            return res.status(404).json({details:`User with user_id ${user_uuid} does not exist.`})
         }
         else {
             console.log('ERROR:', error)
@@ -137,20 +136,20 @@ router.get("/api/users/:userUuid/tasks", (req, res) => {
 });
 
 //LIST ALL TASK ASSIGNED USERS
-router.get("/api/tasks/:taskId/assignedUsers", (req, res) => {
+router.get("/api/task/:taskId/assignedUser", (req, res) => {
     //Params
-    var task_id = req.params.taskId
+    let task_id = req.params.taskId
 
-    var query = "SELECT * FROM Task WHERE task_id = $1;"
+    let query = "SELECT * FROM Task WHERE task_id = $1;"
     db.one(query, [task_id])
     .then(() => {
         query = "SELECT user_uuid, user_name, user_email, user_picture_path, is_admin, "
         + "user_created_at, user_modified_at "
-        + "FROM Users NATURAL JOIN UserTask WHERE task_id = $1"
+        + "FROM \"user\" NATURAL JOIN UserTask WHERE task_id = $1"
     
         db.manyOrNone(query, [task_id])
         .then((data) => {
-            res.status(200).json({"data" : data})
+            return res.status(200).json({"data" : data})
         })
         .catch((error) => {
             console.log('ERROR:', error)
@@ -159,7 +158,7 @@ router.get("/api/tasks/:taskId/assignedUsers", (req, res) => {
     })
     .catch((error) => {
         if (error instanceof pgp.errors.QueryResultError) {
-            res.status(404).json({details:`Task with task_id ${task_id} does not exist.`})
+             return res.status(404).json({details:`Task with task_id ${task_id} does not exist.`})
         }
       console.log('ERROR:', error)
       res.status(500).json({details: error.message });
@@ -170,21 +169,27 @@ router.get("/api/tasks/:taskId/assignedUsers", (req, res) => {
 //--------------------------------- POST ---------------------------------//
 
 //CREATE A NEW CHANNEL TASK
-router.post("/api/channel/:channelId/tasks", (req, res) => {
+router.post("/api/channel/:channelId/task", (req, res) => {
     //Params
-    var channel_id = req.params.channelId
+    let channel_id = req.params.channelId
     //Body attributes
-    var task_name = req.body.task_name
-    var task_description = req.body.task_description
-    var task_deadline = req.body.task_deadline
-    var task_budget = req.body.task_budget  
+    let task_name = req.body.task_name
+    let task_description = req.body.task_description
+    let task_deadline = req.body.task_deadline
+    let task_budget = req.body.task_budget  
     
-    var query = "INSERT INTO Task (channel_id, task_name, task_description, task_deadline, task_budget)"  
+    let query = "INSERT INTO Task (channel_id, task_name, task_description, task_deadline, task_budget)"  
     + "VALUES ($1, $2, $3, $4, $5)"
+    + "RETURNING task_id";
 
-    db.none(query, [channel_id, task_name, task_description, task_deadline, task_budget])
-    .then(() => {
-        res.status(204).send()
+    db.one(query, [channel_id, task_name, task_description, task_deadline, task_budget])
+    .then((data) => {
+        res.status(201).json({
+            message: "Task created successfully",
+            data: {
+                task_id: data.task_id
+            }
+        });
     })
     .catch((error) => {
         console.log('ERROR:', error)
@@ -194,11 +199,11 @@ router.post("/api/channel/:channelId/tasks", (req, res) => {
 });
 
 //ADD ASSIGNED USER TO TASK
-router.post("/api/tasks/:taskId/assignedUsers/:userUuid", (req, res) => {
-    var task_id = req.params.taskId
-    var user_uuid = req.params.userUuid
+router.post("/api/task/:taskId/assignedUses/:userUuid", (req, res) => {
+    let task_id = req.params.taskId
+    let user_uuid = req.params.userUuid
     
-    var query = "SELECT * FROM public.User as u NATURAL JOIN UserChannel NATURAL JOIN task "
+    let query = "SELECT * FROM public.User as u NATURAL JOIN UserChannel NATURAL JOIN task "
     + "WHERE task_id = $1 and u.user_uuid = $2;";
 
     db.one(query, [task_id, user_uuid])
@@ -226,12 +231,12 @@ router.post("/api/tasks/:taskId/assignedUsers/:userUuid", (req, res) => {
 });
 
 //ADD SUBTASKS TO TASK
-router.post("/api/tasks/:mainTaskId/subtasks/:derTaskId", (req, res) => {
+router.post("/api/task/:mainTaskId/subtask/:derTaskId", (req, res) => {
     //Params
-    var main_task_id = req.params.mainTaskId
-    var der_task_id = req.params.derTaskId
+    let main_task_id = req.params.mainTaskId
+    let der_task_id = req.params.derTaskId
          
-    var query = "SELECT * FROM task AS t1, task AS t2 " 
+    let query = "SELECT * FROM task AS t1, task AS t2 " 
     + "WHERE t1.task_id = $1 and t2.task_id = $2 AND t1.channel_id = t2.channel_id;";
     db.one(query, [main_task_id, der_task_id])
     .then(() => {
@@ -261,21 +266,21 @@ router.post("/api/tasks/:mainTaskId/subtasks/:derTaskId", (req, res) => {
 
 
 //UPDATE TASK
-router.put("/api/tasks/:taskId", (req, res) => {
+router.put("/api/task/:taskId", (req, res) => {
     //Params
-    var task_id  = req.params.taskId
+    let task_id  = req.params.taskId
     //Body attributes
-    var task_status = req.body.task_status
-    var task_description = req.body.task_description
-    var task_deadline = req.body.task_deadline
-    var task_budget = req.body.task_budget
+    let task_status = req.body.task_status
+    let task_description = req.body.task_description
+    let task_deadline = req.body.task_deadline
+    let task_budget = req.body.task_budget
 
-    var query = "SELECT task_created_at FROM Task WHERE task_id = $1"
+    let query = "SELECT task_created_at FROM Task WHERE task_id = $1"
 
     db.one(query, [task_id])
     .then((data)=>{
         if (new Date(data.task_created_at) > new Date(task_deadline)) {
-            res.status(422).json({details:`Task deadline ${task_deadline} is not conformed.`})
+            return res.status(422).json({details:`Task deadline ${task_deadline} is not conformed.`})
         }
         else {
             query = "UPDATE Task SET task_status = $1 WHERE task_id = $5 AND $1 IS NOT NULL;"  
@@ -309,17 +314,17 @@ router.put("/api/tasks/:taskId", (req, res) => {
 
 
 //DELETE TASK
-router.delete("/api/tasks/:taskId", (req, res) => {
+router.delete("/api/task/:taskId", (req, res) => {
     //Params
-    var task_id = req.params.taskId
+    let task_id = req.params.taskId
 
-    var query = "SELECT * FROM Task WHERE task_id = $1;"
+    let query = "SELECT * FROM Task WHERE task_id = $1;"
     
     db.one(query, [task_id])
     .then(() => {
         query = "DELETE FROM Task WHERE task_id = $1;"
 
-        db.none(query, [taskId])
+        db.none(query, [task_id])
         .then(() => {
             res.status(204).send()
         })
@@ -329,7 +334,7 @@ router.delete("/api/tasks/:taskId", (req, res) => {
     })
     .catch((error) => {
         if (error instanceof pgp.errors.QueryResultError) {
-            res.status(404).json({details:`Task_id ${task_id} does not exist.`})
+            return res.status(404).json({details:`Task_id ${task_id} does not exist.`})
         }
         else {
             console.log('ERROR:', error)
@@ -341,12 +346,12 @@ router.delete("/api/tasks/:taskId", (req, res) => {
 
 
 //REMOVE ASSINED USER OF TASK
-router.delete("/api/tasks/:taskId/assignedUsers/:userUuid", (req, res) => {
+router.delete("/api/task/:taskId/assignedUser/:userUuid", (req, res) => {
     //Params
-    var task_id = req.params.taskId
-    var user_uuid = req.params.userUuid
+    let task_id = req.params.taskId
+    let user_uuid = req.params.userUuid
     
-    var query = "SELECT * FROM UserTask where user_uuid = $1 and task_id = $2";
+    let query = "SELECT * FROM UserTask where user_uuid = $1 and task_id = $2";
     db.one(query, [user_uuid, task_id])
     .then(() => {
         
@@ -372,12 +377,12 @@ router.delete("/api/tasks/:taskId/assignedUsers/:userUuid", (req, res) => {
 });
 
 //REMOVE SUBTASKS OF TASK
-router.delete("/api/tasks/:mainTaskId/subtasks/:derTaskId", (req, res) => {
+router.delete("/api/task/:mainTaskId/subtask/:derTaskId", (req, res) => {
     //Params
-    var main_task_id = req.params.mainTaskId
-    var der_task_id = req.params.derTaskId
+    let main_task_id = req.params.mainTaskId
+    let der_task_id = req.params.derTaskId
     
-    var query = "SELECT * FROM TasksOfTask " 
+    let query = "SELECT * FROM TasksOfTask " 
     + "WHERE main_task = $1 and derivated_task = $2;";
     db.one(query, [main_task_id, der_task_id])
     .then(() => {

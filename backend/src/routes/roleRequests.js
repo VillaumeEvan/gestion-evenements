@@ -9,14 +9,14 @@ export const router = express.Router();
 //--------------------------------- GET ---------------------------------//
 
 // GET ALL REQUESTS FOR ONE USER
-router.get("/api/users/:userUuid/requests", async (req, res) => {
-    var user_uuid = req.params.userUuid
+router.get("/api/user/:userUuid/request", async (req, res) => {
+    let user_uuid = req.params.userUuid
 
-    var query = "SELECT * FROM public.User WHERE user_uuid = $1";
+    let query = "SELECT * FROM public.User WHERE user_uuid = $1";
 
     db.one(query, [user_uuid])
     .then(() => {
-        var final_data = {eventRequests : null, channelRequests : null};
+        let final_data = {eventRequests : null, channelRequests : null};
 
         //EVENT REQUESTS
         query = "SELECT * FROM EventRequest WHERE receiver_uuid = $1";
@@ -58,14 +58,14 @@ router.get("/api/users/:userUuid/requests", async (req, res) => {
 
 
 // GET ALL REQUESTS FOR ONE PROJECT
-router.get("/api/events/:eventId/requests", async (req, res) => {
-    var event_id = req.params.eventId
+router.get("/api/event/:eventId/request", async (req, res) => {
+    let event_id = req.params.eventId
 
-    var query = "SELECT * FROM Event WHERE event_id = $1";
+    let query = "SELECT * FROM Event WHERE event_id = $1";
 
     db.one(query, [event_id])
     .then(() => {
-        var final_data = {eventRequests : null, channelRequests : null};
+        let final_data = {eventRequests : null, channelRequests : null};
 
         //EVENT REQUESTS
         query = "SELECT * FROM EventRequest WHERE event_id = $1";
@@ -106,10 +106,10 @@ router.get("/api/events/:eventId/requests", async (req, res) => {
 });
 
 // GET ALL REQUEST FOR ONE CHANNEL
-router.get("/api/channels/:channelId/requests", async (req, res) => {
-    var channel_id = req.params.channelId
+router.get("/api/channel/:channelId/request", async (req, res) => {
+    let channel_id = req.params.channelId
 
-    var query = "SELECT * FROM Channel WHERE channel_id = $1";
+    let query = "SELECT * FROM Channel WHERE channel_id = $1";
 
     db.one(query, [channel_id])
     .then(() => {
@@ -139,15 +139,15 @@ router.get("/api/channels/:channelId/requests", async (req, res) => {
 //--------------------------------- POST ---------------------------------//
 
 // CREATE A EVENT REQUEST 
-router.post("/api/events/:eventId/eventRequests/:requesterUuid", async (req, res) => {
+router.post("/api/event/:eventId/eventRequest/:requesterUuid", async (req, res) => {
     // PARAMS
-    var event_id = req.params.eventId;
-    var requester_uuid = req.params.requesterUuid;
+    let event_id = req.params.eventId;
+    let requester_uuid = req.params.requesterUuid;
     // Body
-    var receiver_uuid = req.body.receiver_uuid;
-    var user_role = req.body.user_role;
+    let receiver_uuid = req.body.receiver_uuid;
+    let user_role = req.body.user_role;
 
-    var query = "SELECT * FROM UserEvent WHERE event_id = $1 AND user_uuid = $2 AND user_role = 'manager'";
+    let query = "SELECT * FROM UserEvent WHERE event_id = $1 AND user_uuid = $2 AND user_role = 'manager'";
 
     db.one(query, [event_id, requester_uuid])
     .then(() => {
@@ -177,13 +177,13 @@ router.post("/api/events/:eventId/eventRequests/:requesterUuid", async (req, res
 // CREATE A CHANNEL REQUEST
 router.post("/api/channel/:channelId/requests/:requesterUuid", async (req, res) => {
     // PARAMS
-    var channel_id = req.params.channelId;
-    var requester_uuid = req.params.requesterUuid;
+    let channel_id = req.params.channelId;
+    let requester_uuid = req.params.requesterUuid;
     // Body
-    var receiver_uuid = req.body.receiver_uuid;
-    var user_role = req.body.user_role;
+    let receiver_uuid = req.body.receiver_uuid;
+    let user_role = req.body.user_role;
 
-    var query = "SELECT * FROM UserChannel WHERE channel_id = $1 AND user_uuid = $2 AND user_role = 'manager'";
+    let query = "SELECT * FROM UserChannel WHERE channel_id = $1 AND user_uuid = $2 AND user_role = 'manager'";
 
     db.one(query, [channel_id, requester_uuid])
     .then(() => {
@@ -212,13 +212,13 @@ router.post("/api/channel/:channelId/requests/:requesterUuid", async (req, res) 
 
 //--------------------------------- PUT ---------------------------------//
 
-router.put("/api/users/:userId/eventRequests/events/:eventId", async (req, res) => {
+router.put("/api/user/:userId/eventRequest/event/:eventId", async (req, res) => {
     //if validated, then deletion of the requests
 
 });
 
 
-router.put("/api/users/:userId/channelRequests/channels/:channelId", async (req, res) => {
+router.put("/api/user/:userId/channelRequest/channel/:channelId", async (req, res) => {
     //if validated, then deletion of the requests
 
 });
