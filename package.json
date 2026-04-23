@@ -1,5 +1,8 @@
 {
-  "dependencies": {
-    "pg-promise": "^12.6.2"
-  }
+  "name": "mif10-project",
+  "private": true,
+  "workspaces": [
+    "frontend",
+    "backend"
+  ]
 }

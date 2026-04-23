@@ -84,8 +84,12 @@ router.post("/", async (req, res) => {
         });
 
     } catch (error) {
-        console.error(error);
-        res.status(500).json({ message: "Erreur lors de la création", details: error.message });
+        console.error("Event creation error:", error);
+        res.status(500).json({ 
+            message: "Erreur lors de la création", 
+            details: error.message || JSON.stringify(error),
+            stack: error.stack
+        });
     }
 });
 
