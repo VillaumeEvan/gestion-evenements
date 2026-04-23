@@ -22,6 +22,7 @@ test_backend:
   image: node:20
   script:
     - cd backend
+    - npm install
     - npm ci --no-audit --no-fund --prefer-offline
     - node -c src/index.js
 
