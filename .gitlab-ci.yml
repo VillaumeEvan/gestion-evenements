@@ -77,6 +77,6 @@ deploy_vm:
     - chmod 600 ~/.ssh/id_rsa
     - ssh-keyscan -H "$VM_HOST" >> ~/.ssh/known_hosts
   script:
-    - ssh $VM_USER@$VM_HOST "rm -rf \$HOME/.npm/* $DEPLOY_PATH/frontend/.next $DEPLOY_PATH/frontend/node_modules $DEPLOY_PATH/backend/node_modules"
+    - ssh $VM_USER@$VM_HOST "rm -rf \$HOME/.npm/* $DEPLOY_PATH/node_modules $DEPLOY_PATH/backend/node_modules $DEPLOY_PATH/frontend/node_modules $DEPLOY_PATH/frontend/.next"
     - rsync -az --delete --exclude '.git' --exclude '.npm' --exclude 'node_modules' ./ $VM_USER@$VM_HOST:$DEPLOY_PATH
-    - ssh $VM_USER@$VM_HOST "cd $DEPLOY_PATH && (cd backend && npm ci --no-audit --no-fund) && (cd frontend && npm ci --omit=dev --no-audit --no-fund) && sudo -n /usr/bin/systemctl restart mif10-backend mif10-frontend"
+    - ssh $VM_USER@$VM_HOST "cd $DEPLOY_PATH && npm ci --no-audit --no-fund && sudo -n /usr/bin/systemctl restart mif10-backend mif10-frontend"
