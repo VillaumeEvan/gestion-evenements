@@ -226,6 +226,7 @@ router.delete("/:eventId", async (req, res) => {
 
         await db.none('DELETE FROM userchannel WHERE channel_id IN (SELECT channel_id FROM channel WHERE event_id = $1)', [eventId]);
         await db.none('DELETE FROM channel WHERE event_id = $1', [eventId]);
+        await db.none("DELETE FROM registration WHERE event_id = $1", [eventId]);
         await db.none('DELETE FROM userevent WHERE event_id = $1', [eventId]);
 
         const query = `
