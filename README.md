@@ -15,7 +15,7 @@ https://chat.info.univ-lyon1.fr/mif10-2025/channels/g04
 
 ## Lien vers la VM
 
-Application : http://192.168.75.41
+Application : https://192.168.75.41
 
 ## Présentation
 
@@ -99,7 +99,7 @@ Le pipeline effectue les étapes suivantes :
 Sur la VM :
 - le frontend **Next.js** est lancé via `mif10-frontend`
 - le backend **Express** est lancé via `mif10-backend`
-- **Nginx** écoute sur le port `80`
+- **Nginx** écoute sur le port `80` et `443` 
 - le frontend écoute sur le port `3000`
 - le backend écoute sur le port `8081`
 
@@ -114,3 +114,46 @@ Sur la VM :
 - Nous avions initialement prévu d’utiliser la même approche sur la VM.
 - Cependant, cela n’a pas été possible en raison des limitations réseau de la VM, notamment pour récupérer les images Docker.
 - Nous avons donc retenu un déploiement natif sur la VM, sans Docker côté serveur.
+
+# Mise en place HTTPS sur la VM
+
+## Objectif
+
+Cette documentation décrit la configuration HTTPS mise en place sur la VM de démonstration pour l’application MIF10.
+
+## Fichiers utilisés
+
+### Certificat et clé fournis sur la VM
+Les fichiers fournis dans le cadre du projet sont présents sur la VM dans :
+
+- `/usr/local/share/ca-certificates/mif10-G04.key`
+- `/usr/local/share/ca-certificates/mif10-G04-m1if-ca-chain.cert`
+
+Le certificat racine à importer côté navigateur est :
+
+- `/usr/local/share/config-tp3/2.2.-securisation/root-ca.cer`
+
+## Installation du certificat sur la VM
+
+```bash
+sudo cp /usr/local/share/ca-certificates/mif10-G04.key /etc/ssl/private/server.key
+sudo cp /usr/local/share/ca-certificates/mif10-G04-m1if-ca-chain.cert /etc/ssl/certs/server.cert
+sudo chmod 400 /etc/ssl/private/server.key
+```
+
+## Configuration nginx
+
+Deux fichiers de configuration ont été utilisés :
+
+- une configuration HTTPS pour servir l’application sur le port `443`
+- une configuration HTTP de redirection vers HTTPS sur le port `80`
+
+### Reverse proxy applicatif
+La configuration HTTPS redirige :
+- `/` vers le frontend sur `127.0.0.1:3000`
+- `/api/` vers le backend sur `127.0.0.1:8081`
+
+### Redirection HTTP → HTTPS
+Toutes les requêtes HTTP sont redirigées automatiquement vers HTTPS avec un code `308`.
+
+Le frontend est servi par **Nginx** en reverse proxy vers **Next.js**, et l’API est exposée sous **`/api`** en reverse proxy vers le backend **Express**.
