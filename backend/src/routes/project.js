@@ -8,10 +8,6 @@ const SECRET_KEY = process.env.JWT_SECRET || "1234";
 router.get("/all", async (req, res) => {
     try{
         const events = await db.manyOrNone('SELECT * FROM event');
-        if (!events) {
-            return res.status(404).json({ message: "aucun event." });
-        }
-
         res.json({
           success: true,count : events.length, data : events
         });
@@ -48,7 +44,7 @@ router.delete("/:eventId/user", async (req, res) => {
             WHERE event_id = $1 
             AND user_uuid = $2
         `;
-        const result = await db.result(query, [eventId, userUuid]);
+        await db.result(query, [eventId, userUuid]);
 
         res.json({ success: true, message: "L'utilisateur a été retiré de l'event."});
 
@@ -62,6 +58,10 @@ router.delete("/:eventId/user", async (req, res) => {
 router.post("/", async (req, res) => {
     try {
         const { name, date_start, date_end, place, description, registration_date_start, registration_date_end, event_max_regist_number  } = req.body;
+
+        if (name == null) {
+            return res.status(422).json({message:"name attribute can't be null"});
+        }
 
         const query = `
             INSERT INTO event (
@@ -95,6 +95,9 @@ router.post("/", async (req, res) => {
 
 // MODIFIER UN EVENT (TOUS LES CHAMPS)
 router.put("/:eventId", async (req, res) => {
+    /**
+     * Do not check the coherence of the dates with one another
+     */
     try {
         const { eventId } = req.params;
         const { 
@@ -102,6 +105,15 @@ router.put("/:eventId", async (req, res) => {
             event_max_regist_number, is_cancelled, is_published
         } = req.body;
 
+        //Date checks
+        for (let date of [date_start, date_end, registration_date_start, registration_date_end]) {
+            console.log("date is " + date);
+            if (date != null && new Date(date) < new Date()) {
+                res.status(422).json({details:`Date ${date} is inferior to current date.`})
+            }
+        }
+        
+           
         const query = `
             UPDATE event 
             SET 
@@ -181,7 +193,7 @@ router.post("/:eventId/member", async (req, res) => {
 });
 
 // RECUPERER TOUS LES CHANNELS D'UN PROJET
-router.get("/:projectId/all_channel", async (req, res) => {
+router.get("/:projectId/channel", async (req, res) => {
     try{
         const projectId = req.params.projectId;
         const project = await db.oneOrNone('SELECT * FROM event WHERE event_id = $1', [projectId]);
@@ -218,13 +230,14 @@ router.delete("/:eventId", async (req, res) => {
 
         await db.none('DELETE FROM userchannel WHERE channel_id IN (SELECT channel_id FROM channel WHERE event_id = $1)', [eventId]);
         await db.none('DELETE FROM channel WHERE event_id = $1', [eventId]);
+        await db.none("DELETE FROM registration WHERE event_id = $1", [eventId]);
         await db.none('DELETE FROM userevent WHERE event_id = $1', [eventId]);
 
         const query = `
             DELETE FROM event 
             WHERE event_id = $1 
         `;
-        const result = await db.result(query, [eventId]);
+        await db.result(query, [eventId]);
 
         res.json({ success: true, message: "L'event a été supprimé."});
 
@@ -235,7 +248,7 @@ router.delete("/:eventId", async (req, res) => {
 });
 
 // RECUPERER TOUS LES INFOS D'UN PROJET
-router.get("/:projectId", async (req, res) => {
+router.get("/:eventId", async (req, res) => {
     try{
         const projectId = req.params.projectId;
         const project = await db.oneOrNone('SELECT * FROM event WHERE event_id = $1', [projectId]);

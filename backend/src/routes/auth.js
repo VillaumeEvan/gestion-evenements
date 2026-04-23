@@ -24,7 +24,13 @@ router.post("/register", async (req, res) => {
               [user_uuid, email, hashedPassword, name]
             );
             
-            res.json({ message: "Utilisateur créé !" });
+            res.status(201).json({ 
+                            message: "Utilisateur créé !",
+                            data: {
+                                user_uuid: user_uuid
+                            }
+                        });
+
           }catch (error) {
             console.error(error);
             res.status(500).json({ message: "Erreur : ", details: error.message });

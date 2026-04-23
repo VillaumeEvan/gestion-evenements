@@ -5,7 +5,7 @@ const router = express.Router();
 const SECRET_KEY = process.env.JWT_SECRET || "1234";
 
 // RECUPERER TOUS LES UTILISATEURS D'UN CHANNEL
-router.get("/:channelId/all_user", async (req, res) => {
+router.get("/:channelId/user", async (req, res) => {
     try{
         const channelId = req.params.channelId;
         const users = await db.manyOrNone(` 
@@ -27,7 +27,7 @@ router.get("/:channelId/all_user", async (req, res) => {
 });
 
 // RECUPERER TOUS LES CHANNELS
-router.get("/all_channel", async (req, res) => {
+router.get("/", async (req, res) => {
     try{
         const channels = await db.manyOrNone(` 
             SELECT * 
@@ -155,7 +155,7 @@ router.delete("/:channelId", async (req, res) => {
             DELETE FROM channel 
             WHERE channel_id = $1 
         `;
-        const result = await db.result(query, [channelId]);
+        await db.result(query, [channelId]);
 
         res.json({ success: true, message: "Le channel a été supprimé."});
 
@@ -164,9 +164,5 @@ router.delete("/:channelId", async (req, res) => {
         res.status(500).json({ success: false, message: "Erreur lors de la suppression du channel", details: error.message });
     }
 });
-
-
-
-     
 
 export default router;

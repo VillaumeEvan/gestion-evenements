@@ -5,7 +5,7 @@ const router = express.Router();
 const SECRET_KEY = process.env.JWT_SECRET || "1234";
 
 // RECUPERER TOUS LES UTILISATEURS
-router.get("/all_users", async (req, res) => {
+router.get("/", async (req, res) => {
     try {
         const users = await db.manyOrNone(`
             SELECT user_uuid, user_email, user_name, is_admin, user_created_at 
@@ -26,7 +26,7 @@ router.get("/all_users", async (req, res) => {
 });
 
 // RECUPERER TOUS CHANNELS D"UN UTILISATEURS
-router.get("/:userId/all_channels", async (req, res) => {
+router.get("/:userId/channel", async (req, res) => {
     try {
         const userId = req.params.userId;
         const channels = await db.manyOrNone(` 
@@ -48,7 +48,7 @@ router.get("/:userId/all_channels", async (req, res) => {
 });
 
 // RECUPERER TOUS EVENT D"UN UTILISATEURS
-router.get("/:userId/all_events", async (req, res) => {
+router.get("/:userId/event", async (req, res) => {
     try {
         const userId = req.params.userId;
         const events = await db.manyOrNone(` 
