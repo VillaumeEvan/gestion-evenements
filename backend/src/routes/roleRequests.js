@@ -9,7 +9,7 @@ export const router = express.Router();
 //--------------------------------- GET ---------------------------------//
 
 // GET ALL REQUESTS FOR ONE USER
-router.get("/api/users/:userUuid/requests", async (req, res) => {
+router.get("/api/user/:userUuid/request", async (req, res) => {
     let user_uuid = req.params.userUuid
 
     let query = "SELECT * FROM public.User WHERE user_uuid = $1";
@@ -58,7 +58,7 @@ router.get("/api/users/:userUuid/requests", async (req, res) => {
 
 
 // GET ALL REQUESTS FOR ONE PROJECT
-router.get("/api/events/:eventId/requests", async (req, res) => {
+router.get("/api/event/:eventId/request", async (req, res) => {
     let event_id = req.params.eventId
 
     let query = "SELECT * FROM Event WHERE event_id = $1";
@@ -106,7 +106,7 @@ router.get("/api/events/:eventId/requests", async (req, res) => {
 });
 
 // GET ALL REQUEST FOR ONE CHANNEL
-router.get("/api/channels/:channelId/requests", async (req, res) => {
+router.get("/api/channel/:channelId/request", async (req, res) => {
     let channel_id = req.params.channelId
 
     let query = "SELECT * FROM Channel WHERE channel_id = $1";
@@ -139,7 +139,7 @@ router.get("/api/channels/:channelId/requests", async (req, res) => {
 //--------------------------------- POST ---------------------------------//
 
 // CREATE A EVENT REQUEST 
-router.post("/api/events/:eventId/eventRequests/:requesterUuid", async (req, res) => {
+router.post("/api/event/:eventId/eventRequest/:requesterUuid", async (req, res) => {
     // PARAMS
     let event_id = req.params.eventId;
     let requester_uuid = req.params.requesterUuid;
@@ -212,13 +212,13 @@ router.post("/api/channel/:channelId/requests/:requesterUuid", async (req, res) 
 
 //--------------------------------- PUT ---------------------------------//
 
-router.put("/api/users/:userId/eventRequests/events/:eventId", async (req, res) => {
+router.put("/api/user/:userId/eventRequest/event/:eventId", async (req, res) => {
     //if validated, then deletion of the requests
 
 });
 
 
-router.put("/api/users/:userId/channelRequests/channels/:channelId", async (req, res) => {
+router.put("/api/user/:userId/channelRequest/channel/:channelId", async (req, res) => {
     //if validated, then deletion of the requests
 
 });

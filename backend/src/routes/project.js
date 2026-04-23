@@ -91,6 +91,9 @@ router.post("/", async (req, res) => {
 
 // MODIFIER UN EVENT (TOUS LES CHAMPS)
 router.put("/:eventId", async (req, res) => {
+    /**
+     * Do not check the coherence of the dates with one another
+     */
     try {
         const { eventId } = req.params;
         const { 
@@ -98,6 +101,15 @@ router.put("/:eventId", async (req, res) => {
             event_max_regist_number, is_cancelled, is_published
         } = req.body;
 
+        //Date checks
+        for (let date of [date_start, date_end, registration_date_start, registration_date_end]) {
+            console.log("date is " + date);
+            if (date != null && new Date(date) < new Date()) {
+                res.status(422).json({details:`Date ${date} is inferior to current date.`})
+            }
+        }
+        
+           
         const query = `
             UPDATE event 
             SET 
@@ -177,7 +189,7 @@ router.post("/:eventId/member", async (req, res) => {
 });
 
 // RECUPERER TOUS LES CHANNELS D'UN PROJET
-router.get("/:projectId/all_channel", async (req, res) => {
+router.get("/:projectId/channel", async (req, res) => {
     try{
         const projectId = req.params.projectId;
         const project = await db.oneOrNone('SELECT * FROM event WHERE event_id = $1', [projectId]);

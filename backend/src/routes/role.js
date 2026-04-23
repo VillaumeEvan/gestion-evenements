@@ -11,7 +11,7 @@ export const router = express.Router();
  * Add a member in an event with a certain role
  * Requires the requester to be the owner of the event
  */
-router.post("/api/events/:eventId/promotion/:receiverUuid", async (req, res) => {
+router.post("/api/event/:eventId/promotion/:receiverUuid", async (req, res) => {
     // Params
     let event_id = req.params.eventId
     let receiver_uuid = req.params.receiverUuid
@@ -54,7 +54,7 @@ router.post("/api/events/:eventId/promotion/:receiverUuid", async (req, res) => 
  * Requires the requester to be the owner of the event
  * If the member isn't on the event yet, they are automatically added
  */
-router.post("/api/channels/:channelId/promotion/:receiverUuid", async (req, res) => {
+router.post("/api/channel/:channelId/promotion/:receiverUuid", async (req, res) => {
     // Params
     let channel_id = req.params.channelId
     let receiver_uuid = req.params.receiverUuid
@@ -112,7 +112,7 @@ router.post("/api/channels/:channelId/promotion/:receiverUuid", async (req, res)
  * Modify the role of a member within an event
  * Requires the requester to be the owner of the event
  */
-router.put("/api/events/:eventId/promotion/:receiverUuid", async (req, res) => {
+router.put("/api/event/:eventId/promotion/:receiverUuid", async (req, res) => {
     // Params
     let event_id = req.params.eventId
     let receiver_uuid = req.params.receiverUuid
@@ -122,7 +122,6 @@ router.put("/api/events/:eventId/promotion/:receiverUuid", async (req, res) => {
     let user_role = req.body.user_role
 
     if (['member', 'manager'].includes(user_role)) {
-
 
         //Checks that the users are in table
         let query = "SELECT * FROM UserEvent as u1, UserEvent as u2 "
@@ -151,7 +150,7 @@ router.put("/api/events/:eventId/promotion/:receiverUuid", async (req, res) => {
 });
 
 
-router.put("/api/channels/:channelId/promotion/:receiverUuid", async (req, res) => {
+router.put("/api/channel/:channelId/promotion/:receiverUuid", async (req, res) => {
     // Params
     let channel_id = req.params.channelId
     let receiver_uuid = req.params.receiverUuid
@@ -190,7 +189,7 @@ router.put("/api/channels/:channelId/promotion/:receiverUuid", async (req, res) 
 
     //--------------------------------- DELETE ---------------------------------//
 
-    router.delete("/api/events/:eventId/promotion/:receiverUuid", async (req, res) => {
+    router.delete("/api/event/:eventId/promotion/:receiverUuid", async (req, res) => {
         // Params
         let event_id = req.params.eventId
         let receiver_uuid = req.params.receiverUuid
@@ -226,7 +225,7 @@ router.put("/api/channels/:channelId/promotion/:receiverUuid", async (req, res) 
 
 });
 
-router.delete("/api/channels/:channelId/promotion/:receiverUuid", async (req, res) => {
+router.delete("/api/channel/:channelId/promotion/:receiverUuid", async (req, res) => {
     // Params
     let channel_id = req.params.channelId
     let receiver_uuid = req.params.receiverUuid
