@@ -58,8 +58,8 @@
           }
         ],
         "responses": {
-          "200": {
-            "description": "OK"
+          "201": {
+            "description": "Created"
           },
           "400": {
             "description": "Bad Request"
@@ -113,7 +113,7 @@
         }
       }
     },
-    "/api/user/all_users": {
+    "/api/user/": {
       "get": {
         "description": "",
         "responses": {
@@ -126,7 +126,7 @@
         }
       }
     },
-    "/api/user/{userId}/all_channels": {
+    "/api/user/{userId}/channel": {
       "get": {
         "description": "",
         "parameters": [
@@ -147,7 +147,7 @@
         }
       }
     },
-    "/api/user/{userId}/all_events": {
+    "/api/user/{userId}/event": {
       "get": {
         "description": "",
         "parameters": [
@@ -192,7 +192,7 @@
         }
       }
     },
-    "/api/channel/{channelId}/all_user": {
+    "/api/channel/{channelId}/user": {
       "get": {
         "description": "",
         "parameters": [
@@ -211,22 +211,7 @@
             "description": "Internal Server Error"
           }
         }
-      }
-    },
-    "/api/channel/all_channel": {
-      "get": {
-        "description": "",
-        "responses": {
-          "200": {
-            "description": "OK"
-          },
-          "500": {
-            "description": "Internal Server Error"
-          }
-        }
-      }
-    },
-    "/api/channel/{channelId}/user": {
+      },
       "post": {
         "description": "",
         "parameters": [
@@ -269,6 +254,17 @@
       }
     },
     "/api/channel/": {
+      "get": {
+        "description": "",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        }
+      },
       "post": {
         "description": "",
         "parameters": [
@@ -610,7 +606,7 @@
         }
       }
     },
-    "/api/project/{projectId}/all_channel": {
+    "/api/project/{projectId}/channel": {
       "get": {
         "description": "",
         "parameters": [
@@ -634,7 +630,7 @@
         }
       }
     },
-    "/api/tasks/{taskId}": {
+    "/api/task/{taskId}": {
       "get": {
         "description": "",
         "parameters": [
@@ -726,7 +722,7 @@
         }
       }
     },
-    "/api/events/{eventId}/tasks": {
+    "/api/event/{eventId}/task": {
       "get": {
         "description": "",
         "parameters": [
@@ -750,7 +746,7 @@
         }
       }
     },
-    "/api/channels/{channelId}/tasks": {
+    "/api/channel/{channelId}/task": {
       "get": {
         "description": "",
         "parameters": [
@@ -772,57 +768,7 @@
             "description": "Internal Server Error"
           }
         }
-      }
-    },
-    "/api/users/{userUuid}/tasks": {
-      "get": {
-        "description": "",
-        "parameters": [
-          {
-            "name": "userUuid",
-            "in": "path",
-            "required": true,
-            "type": "string"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK"
-          },
-          "404": {
-            "description": "Not Found"
-          },
-          "500": {
-            "description": "Internal Server Error"
-          }
-        }
-      }
-    },
-    "/api/tasks/{taskId}/assignedUsers": {
-      "get": {
-        "description": "",
-        "parameters": [
-          {
-            "name": "taskId",
-            "in": "path",
-            "required": true,
-            "type": "string"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK"
-          },
-          "404": {
-            "description": "Not Found"
-          },
-          "500": {
-            "description": "Internal Server Error"
-          }
-        }
-      }
-    },
-    "/api/channel/{channelId}/tasks": {
+      },
       "post": {
         "description": "",
         "parameters": [
@@ -855,8 +801,8 @@
           }
         ],
         "responses": {
-          "204": {
-            "description": "No Content"
+          "201": {
+            "description": "Created"
           },
           "500": {
             "description": "Internal Server Error"
@@ -864,123 +810,7 @@
         }
       }
     },
-    "/api/tasks/{taskId}/assignedUsers/{userUuid}": {
-      "post": {
-        "description": "",
-        "parameters": [
-          {
-            "name": "taskId",
-            "in": "path",
-            "required": true,
-            "type": "string"
-          },
-          {
-            "name": "userUuid",
-            "in": "path",
-            "required": true,
-            "type": "string"
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "No Content"
-          },
-          "422": {
-            "description": "Unprocessable Entity"
-          },
-          "500": {
-            "description": "Internal Server Error"
-          }
-        }
-      },
-      "delete": {
-        "description": "",
-        "parameters": [
-          {
-            "name": "taskId",
-            "in": "path",
-            "required": true,
-            "type": "string"
-          },
-          {
-            "name": "userUuid",
-            "in": "path",
-            "required": true,
-            "type": "string"
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "No Content"
-          },
-          "404": {
-            "description": "Not Found"
-          },
-          "500": {
-            "description": "Internal Server Error"
-          }
-        }
-      }
-    },
-    "/api/tasks/{mainTaskId}/subtasks/{derTaskId}": {
-      "post": {
-        "description": "",
-        "parameters": [
-          {
-            "name": "mainTaskId",
-            "in": "path",
-            "required": true,
-            "type": "string"
-          },
-          {
-            "name": "derTaskId",
-            "in": "path",
-            "required": true,
-            "type": "string"
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "No Content"
-          },
-          "422": {
-            "description": "Unprocessable Entity"
-          },
-          "500": {
-            "description": "Internal Server Error"
-          }
-        }
-      },
-      "delete": {
-        "description": "",
-        "parameters": [
-          {
-            "name": "mainTaskId",
-            "in": "path",
-            "required": true,
-            "type": "string"
-          },
-          {
-            "name": "derTaskId",
-            "in": "path",
-            "required": true,
-            "type": "string"
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "No Content"
-          },
-          "404": {
-            "description": "Not Found"
-          },
-          "500": {
-            "description": "Internal Server Error"
-          }
-        }
-      }
-    },
-    "/api/users/{userUuid}/requests": {
+    "/api/user/{userUuid}/task": {
       "get": {
         "description": "",
         "parameters": [
@@ -1004,7 +834,173 @@
         }
       }
     },
-    "/api/events/{eventId}/requests": {
+    "/api/task/{taskId}/assignedUser": {
+      "get": {
+        "description": "",
+        "parameters": [
+          {
+            "name": "taskId",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        }
+      }
+    },
+    "/api/task/{taskId}/assignedUses/{userUuid}": {
+      "post": {
+        "description": "",
+        "parameters": [
+          {
+            "name": "taskId",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "userUuid",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "422": {
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        }
+      }
+    },
+    "/api/task/{mainTaskId}/subtask/{derTaskId}": {
+      "post": {
+        "description": "",
+        "parameters": [
+          {
+            "name": "mainTaskId",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "derTaskId",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "422": {
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        }
+      },
+      "delete": {
+        "description": "",
+        "parameters": [
+          {
+            "name": "mainTaskId",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "derTaskId",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        }
+      }
+    },
+    "/api/task/{taskId}/assignedUser/{userUuid}": {
+      "delete": {
+        "description": "",
+        "parameters": [
+          {
+            "name": "taskId",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "userUuid",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        }
+      }
+    },
+    "/api/user/{userUuid}/request": {
+      "get": {
+        "description": "",
+        "parameters": [
+          {
+            "name": "userUuid",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        }
+      }
+    },
+    "/api/event/{eventId}/request": {
       "get": {
         "description": "",
         "parameters": [
@@ -1028,7 +1024,7 @@
         }
       }
     },
-    "/api/channels/{channelId}/requests": {
+    "/api/channel/{channelId}/request": {
       "get": {
         "description": "",
         "parameters": [
@@ -1052,7 +1048,7 @@
         }
       }
     },
-    "/api/events/{eventId}/eventRequests/{requesterUuid}": {
+    "/api/event/{eventId}/eventRequest/{requesterUuid}": {
       "post": {
         "description": "",
         "parameters": [
@@ -1142,7 +1138,7 @@
         }
       }
     },
-    "/api/users/{userId}/eventRequests/events/{eventId}": {
+    "/api/user/{userId}/eventRequest/event/{eventId}": {
       "put": {
         "description": "",
         "parameters": [
@@ -1166,7 +1162,7 @@
         }
       }
     },
-    "/api/users/{userId}/channelRequests/channels/{channelId}": {
+    "/api/user/{userId}/channelRequest/channel/{channelId}": {
       "put": {
         "description": "",
         "parameters": [
@@ -1190,7 +1186,7 @@
         }
       }
     },
-    "/api/events/{eventId}/promotion/{receiverUuid}": {
+    "/api/event/{eventId}/promotion/{receiverUuid}": {
       "post": {
         "description": "",
         "parameters": [
@@ -1318,7 +1314,7 @@
         }
       }
     },
-    "/api/channels/{channelId}/promotion/{receiverUuid}": {
+    "/api/channel/{channelId}/promotion/{receiverUuid}": {
       "post": {
         "description": "",
         "parameters": [
@@ -1446,7 +1442,7 @@
         }
       }
     },
-    "/api/guests/{guestUuid}": {
+    "/api/guest/{guestUuid}": {
       "get": {
         "description": "",
         "parameters": [
@@ -1529,7 +1525,7 @@
         }
       }
     },
-    "/api/events/{eventId}/registrations": {
+    "/api/event/{eventId}/registration": {
       "get": {
         "description": "",
         "parameters": [
@@ -1553,7 +1549,7 @@
         }
       }
     },
-    "/api/events/{eventId}/participations": {
+    "/api/event/{eventId}/participation": {
       "get": {
         "description": "",
         "parameters": [
@@ -1577,7 +1573,7 @@
         }
       }
     },
-    "/api/guests/": {
+    "/api/guest/": {
       "post": {
         "description": "",
         "parameters": [
@@ -1601,8 +1597,8 @@
           }
         ],
         "responses": {
-          "204": {
-            "description": "No Content"
+          "201": {
+            "description": "Created"
           },
           "400": {
             "description": "Bad Request"
@@ -1616,7 +1612,7 @@
         }
       }
     },
-    "/api/events/{eventId}/registrations/{guestUuid}": {
+    "/api/event/{eventId}/registration/{guestUuid}": {
       "post": {
         "description": "",
         "parameters": [
@@ -1649,8 +1645,8 @@
           }
         ],
         "responses": {
-          "204": {
-            "description": "No Content"
+          "201": {
+            "description": "Created"
           },
           "400": {
             "description": "Bad Request"
@@ -1661,7 +1657,7 @@
         }
       }
     },
-    "/api/registrations/{registrationId}": {
+    "/api/registration/{registrationId}": {
       "post": {
         "description": "",
         "parameters": [

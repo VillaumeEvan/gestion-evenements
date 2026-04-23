@@ -5,7 +5,7 @@ const router = express.Router();
 const SECRET_KEY = process.env.JWT_SECRET || "1234";
 
 // RECUPERER TOUS LES UTILISATEURS D'UN CHANNEL
-router.get("/:channelId/all_user", async (req, res) => {
+router.get("/:channelId/user", async (req, res) => {
     try{
         const channelId = req.params.channelId;
         const users = await db.manyOrNone(` 
@@ -27,7 +27,7 @@ router.get("/:channelId/all_user", async (req, res) => {
 });
 
 // RECUPERER TOUS LES CHANNELS
-router.get("/all_channel", async (req, res) => {
+router.get("/", async (req, res) => {
     try{
         const channels = await db.manyOrNone(` 
             SELECT * 

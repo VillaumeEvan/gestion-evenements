@@ -8,7 +8,7 @@ export const router = express.Router();
 //--------------------------------- GET ---------------------------------//
 
 //GET ONE TASK 
-router.get("/api/tasks/:taskId", async(req, res) => {
+router.get("/api/task/:taskId", async(req, res) => {
     //Params
     let task_id = req.params.taskId
 
@@ -29,7 +29,7 @@ router.get("/api/tasks/:taskId", async(req, res) => {
 });
 
 //LIST ALL TASKS FOR ONE PROJECT
-router.get("/api/events/:eventId/tasks", (req, res) => {
+router.get("/api/event/:eventId/task", (req, res) => {
     //Params
     let event_id = req.params.eventId
     
@@ -64,7 +64,7 @@ router.get("/api/events/:eventId/tasks", (req, res) => {
 });
 
 //LIST ALL TASKS FOR ONE CHANNEL
-router.get("/api/channels/:channelId/tasks", (req, res) => {
+router.get("/api/channel/:channelId/task", (req, res) => {
     //Params
     let channel_id = req.params.channelId
     
@@ -99,7 +99,7 @@ router.get("/api/channels/:channelId/tasks", (req, res) => {
 });
 
 //LIST ALL TASKS FOR ONE USER
-router.get("/api/users/:userUuid/tasks", (req, res) => {
+router.get("/api/user/:userUuid/task", (req, res) => {
     //Params
     let user_uuid = req.params.userUuid
     
@@ -136,7 +136,7 @@ router.get("/api/users/:userUuid/tasks", (req, res) => {
 });
 
 //LIST ALL TASK ASSIGNED USERS
-router.get("/api/tasks/:taskId/assignedUsers", (req, res) => {
+router.get("/api/task/:taskId/assignedUser", (req, res) => {
     //Params
     let task_id = req.params.taskId
 
@@ -169,7 +169,7 @@ router.get("/api/tasks/:taskId/assignedUsers", (req, res) => {
 //--------------------------------- POST ---------------------------------//
 
 //CREATE A NEW CHANNEL TASK
-router.post("/api/channel/:channelId/tasks", (req, res) => {
+router.post("/api/channel/:channelId/task", (req, res) => {
     //Params
     let channel_id = req.params.channelId
     //Body attributes
@@ -199,7 +199,7 @@ router.post("/api/channel/:channelId/tasks", (req, res) => {
 });
 
 //ADD ASSIGNED USER TO TASK
-router.post("/api/tasks/:taskId/assignedUsers/:userUuid", (req, res) => {
+router.post("/api/task/:taskId/assignedUses/:userUuid", (req, res) => {
     let task_id = req.params.taskId
     let user_uuid = req.params.userUuid
     
@@ -231,7 +231,7 @@ router.post("/api/tasks/:taskId/assignedUsers/:userUuid", (req, res) => {
 });
 
 //ADD SUBTASKS TO TASK
-router.post("/api/tasks/:mainTaskId/subtasks/:derTaskId", (req, res) => {
+router.post("/api/task/:mainTaskId/subtask/:derTaskId", (req, res) => {
     //Params
     let main_task_id = req.params.mainTaskId
     let der_task_id = req.params.derTaskId
@@ -266,7 +266,7 @@ router.post("/api/tasks/:mainTaskId/subtasks/:derTaskId", (req, res) => {
 
 
 //UPDATE TASK
-router.put("/api/tasks/:taskId", (req, res) => {
+router.put("/api/task/:taskId", (req, res) => {
     //Params
     let task_id  = req.params.taskId
     //Body attributes
@@ -314,7 +314,7 @@ router.put("/api/tasks/:taskId", (req, res) => {
 
 
 //DELETE TASK
-router.delete("/api/tasks/:taskId", (req, res) => {
+router.delete("/api/task/:taskId", (req, res) => {
     //Params
     let task_id = req.params.taskId
 
@@ -346,7 +346,7 @@ router.delete("/api/tasks/:taskId", (req, res) => {
 
 
 //REMOVE ASSINED USER OF TASK
-router.delete("/api/tasks/:taskId/assignedUsers/:userUuid", (req, res) => {
+router.delete("/api/task/:taskId/assignedUser/:userUuid", (req, res) => {
     //Params
     let task_id = req.params.taskId
     let user_uuid = req.params.userUuid
@@ -377,7 +377,7 @@ router.delete("/api/tasks/:taskId/assignedUsers/:userUuid", (req, res) => {
 });
 
 //REMOVE SUBTASKS OF TASK
-router.delete("/api/tasks/:mainTaskId/subtasks/:derTaskId", (req, res) => {
+router.delete("/api/task/:mainTaskId/subtask/:derTaskId", (req, res) => {
     //Params
     let main_task_id = req.params.mainTaskId
     let der_task_id = req.params.derTaskId
