@@ -249,21 +249,21 @@ router.delete("/:eventId", async (req, res) => {
 
 // RECUPERER TOUS LES INFOS D'UN PROJET
 router.get("/:eventId", async (req, res) => {
-    try{
-        const projectId = req.params.projectId;
-        const project = await db.oneOrNone('SELECT * FROM event WHERE event_id = $1', [projectId]);
+    try {
+        const { eventId } = req.params;
+        const project = await db.oneOrNone('SELECT * FROM event WHERE event_id = $1', [eventId]);
+
         if (!project) {
             return res.status(404).json({ message: "Cet event n'existe pas." });
         }
-
         res.json({
-          success: true, data : project
+          success: true,
+          data: project
         });
-
-        }catch (error) {
+    } catch (error) {
         console.error(error);
         res.status(500).json({ message: "Erreur" });
-        }
+    }
 });
 
 

@@ -1,4 +1,7 @@
-import { useMemo } from "react";
+"use client";
+
+import { Suspense, useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { CircleStar, IdCardLanyard, SquareCheckBig, Users } from "lucide-react";
 import { OrganizerDashboardActivity } from "@/components/organisateur/dashboard/OrganizerDashboardActivity";
 import { OrganizerDashboardProgress } from "@/components/organisateur/dashboard/OrganizerDashboardProgress";
@@ -12,299 +15,168 @@ import {
   type OrganizerEvent,
 } from "@/components/organisateur/dashboard/types";
 
-type RequestEnum = "accepted" | "pending" | "refused";
-type TaskEnum = "open" | "cancelled" | "validated";
-type RoleEnum = "manager" | "member";
-
-type UserRow = {
-  uuid: string;
-  user_email: string;
-  user_name: string;
-  user_pwd: string;
-  user_profile_pic: string;
-  isAdmin: boolean;
-  user_created_at: string;
-  user_modified_at: string;
-};
-
-type UserEventRow = {
-  user_uuid: string;
+type EventApiData = {
   event_id: number;
-  user_role: RoleEnum;
+  event_name: string | null;
+  event_date_start: string | null;
+  event_date_end: string | null;
+  event_place: string | null;
+  event_description: string | null;
+  is_cancelled: boolean;
+  is_published: boolean;
+  registration_date_start: string | null;
+  registration_date_end: string | null;
+  event_max_regist_number: number | null;
+  event_created_at: string | null;
+  event_modified_at: string | null;
 };
 
-type EventRow = {
-  event_id: number;
-  event_name: string;
-  event_date_start: string;
-  event_date_end: string;
-  event_place: string;
-  event_description: string;
-  isCancelled: boolean;
-  isPublished: boolean;
-  registration_date_start: string;
-  registration_date_end: string;
-  event_max_regist_number: number;
-  event_created_at: string;
-  event_modified_at: string;
+type EventApiResponse = {
+  success: boolean;
+  data: EventApiData;
 };
 
-type ChannelRow = {
-  channel_id: number;
-  event_id: number;
-  channel_name: string;
-  isClosed: boolean;
-  channel_created_at: string;
-  channel_modified_at: string;
-};
+function OrganizerDashboardContent() {
+  const searchParams = useSearchParams();
+  const eventId = searchParams.get("id");
 
-type TaskRow = {
-  task_id: number;
-  channel_id: number;
-  task_name: string;
-  task_description: string;
-  task_status: TaskEnum;
-  task_deadline: string;
-  task_created_at: string;
-  task_modified_at: string;
-  task_budget: number;
-};
+  const [eventData, setEventData] = useState<EventApiData | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
-type RegistrationRow = {
-  registration_id: number;
-  event_id: number;
-  guest_uuid: string;
-  registration_doc_path: string;
-  registration_message: string;
-  registration_status: RequestEnum;
-  registration_modified_at: string;
-  registration_created_at: string;
-};
+  useEffect(() => {
+    async function loadEvent() {
+      if (!eventId) {
+        setError("Aucun événement sélectionné.");
+        setLoading(false);
+        return;
+      }
 
-type ActivityRow = {
-  activity_id: number;
-  event_id: number;
-  activity_name: string;
-  activity_description: string;
-  activity_start: string;
-  activity_end: string;
-  activity_created_at: string;
-  activity_modified_at: string;
-};
+      try {
+        setLoading(true);
+        setError(null);
 
-const activeUserRow: UserRow = {
-  uuid: "u-1",
-  user_email: "utilisateur@example.com",
-  user_name: "Nom utilisateur",
-  user_pwd: "hashed",
-  user_profile_pic: "",
-  isAdmin: false,
-  user_created_at: "2026-01-01T00:00:00Z",
-  user_modified_at: "2026-01-01T00:00:00Z",
-};
+        const response = await fetch(`/api/project/${eventId}`);
+        if (!response.ok) {
+          throw new Error("Impossible de charger l'événement.");
+        }
 
-const currentEventRow: EventRow = {
-  event_id: 1,
-  event_name: "Nom de l'evenement",
-  event_date_start: "2026-06-15",
-  event_date_end: "2026-06-16",
-  event_place: "Lieu de l'evenement",
-  event_description: "Description de l'evenement",
-  isCancelled: false,
-  isPublished: true,
-  registration_date_start: "2026-01-01",
-  registration_date_end: "2026-05-31",
-  event_max_regist_number: 200,
-  event_created_at: "2026-01-01T00:00:00Z",
-  event_modified_at: "2026-01-01T00:00:00Z",
-};
+        const result: EventApiResponse = await response.json();
+        setEventData(result.data);
+      } catch (err) {
+        console.error(err);
+        setError("Erreur lors du chargement du dashboard.");
+      } finally {
+        setLoading(false);
+      }
+    }
 
-const userEventRows: UserEventRow[] = [
-  { user_uuid: "u-1", event_id: 1, user_role: "manager" },
-];
+    loadEvent();
+  }, [eventId]);
 
-const channelRows: ChannelRow[] = [
-  { channel_id: 1, event_id: 1, channel_name: "Team 1", isClosed: false, channel_created_at: "2026-01-01T00:00:00Z", channel_modified_at: "2026-01-01T00:00:00Z" },
-  { channel_id: 2, event_id: 1, channel_name: "Team 2", isClosed: false, channel_created_at: "2026-01-01T00:00:00Z", channel_modified_at: "2026-01-01T00:00:00Z" },
-  { channel_id: 3, event_id: 1, channel_name: "Team 3", isClosed: false, channel_created_at: "2026-01-01T00:00:00Z", channel_modified_at: "2026-01-01T00:00:00Z" },
-];
-
-const registrationRows: RegistrationRow[] = [
-  { registration_id: 1, event_id: 1, guest_uuid: "g-1", registration_doc_path: "", registration_message: "Invitation envoyee", registration_status: "accepted", registration_modified_at: "2026-02-01T10:00:00Z", registration_created_at: "2026-01-20T10:00:00Z" },
-  { registration_id: 2, event_id: 1, guest_uuid: "g-2", registration_doc_path: "", registration_message: "Invitation envoyee", registration_status: "accepted", registration_modified_at: "2026-02-05T10:00:00Z", registration_created_at: "2026-01-22T10:00:00Z" },
-  { registration_id: 3, event_id: 1, guest_uuid: "g-3", registration_doc_path: "", registration_message: "Invitation envoyee", registration_status: "pending", registration_modified_at: "2026-02-08T10:00:00Z", registration_created_at: "2026-01-25T10:00:00Z" },
-  { registration_id: 4, event_id: 1, guest_uuid: "g-4", registration_doc_path: "", registration_message: "", registration_status: "pending", registration_modified_at: "2026-02-12T10:00:00Z", registration_created_at: "2026-02-10T10:00:00Z" },
-  { registration_id: 5, event_id: 1, guest_uuid: "g-5", registration_doc_path: "", registration_message: "Invitation envoyee", registration_status: "accepted", registration_modified_at: "2026-02-15T10:00:00Z", registration_created_at: "2026-02-11T10:00:00Z" },
-];
-
-const taskRows: TaskRow[] = [
-  { task_id: 1, channel_id: 1, task_name: "Tache 1", task_description: "Description tache 1", task_status: "validated", task_deadline: "2026-01-10", task_created_at: "2026-01-01T00:00:00Z", task_modified_at: "2026-01-10T00:00:00Z", task_budget: 2500 },
-  { task_id: 2, channel_id: 1, task_name: "Tache 2", task_description: "Description tache 2", task_status: "validated", task_deadline: "2026-01-15", task_created_at: "2026-01-01T00:00:00Z", task_modified_at: "2026-01-15T00:00:00Z", task_budget: 5000 },
-  { task_id: 3, channel_id: 1, task_name: "Tache 3", task_description: "Description tache 3", task_status: "validated", task_deadline: "2026-01-20", task_created_at: "2026-01-01T00:00:00Z", task_modified_at: "2026-01-20T00:00:00Z", task_budget: 2500 },
-  { task_id: 4, channel_id: 1, task_name: "Tache 4", task_description: "Description tache 4", task_status: "open", task_deadline: "2026-03-01", task_created_at: "2026-01-01T00:00:00Z", task_modified_at: "2026-03-01T00:00:00Z", task_budget: 500 },
-  { task_id: 5, channel_id: 1, task_name: "Tache 5", task_description: "Description tache 5", task_status: "open", task_deadline: "2026-02-15", task_created_at: "2026-01-01T00:00:00Z", task_modified_at: "2026-02-15T00:00:00Z", task_budget: 8000 },
-  { task_id: 6, channel_id: 1, task_name: "Tache 6", task_description: "Description tache 6", task_status: "open", task_deadline: "2026-02-20", task_created_at: "2026-01-01T00:00:00Z", task_modified_at: "2026-02-20T00:00:00Z", task_budget: 3000 },
-  { task_id: 7, channel_id: 2, task_name: "Tache 7", task_description: "Description tache 7", task_status: "open", task_deadline: "2026-06-15", task_created_at: "2026-01-01T00:00:00Z", task_modified_at: "2026-06-15T00:00:00Z", task_budget: 0 },
-];
-
-const activityRows: ActivityRow[] = [
-  { activity_id: 1, event_id: 1, activity_name: "Activite 1", activity_description: "Description activite 1", activity_start: "2026-06-15T18:00:00Z", activity_end: "2026-06-15T19:30:00Z", activity_created_at: "2026-01-01T00:00:00Z", activity_modified_at: "2026-02-15T00:00:00Z" },
-  { activity_id: 2, event_id: 1, activity_name: "Activite 2", activity_description: "Description activite 2", activity_start: "2026-06-15T19:45:00Z", activity_end: "2026-06-15T21:45:00Z", activity_created_at: "2026-01-01T00:00:00Z", activity_modified_at: "2026-02-20T00:00:00Z" },
-];
-
-export default function OrganizerDashboardPage() {
   const currentEvent = useMemo<OrganizerEvent>(
     () => ({
-      name: currentEventRow.event_name,
-      date: currentEventRow.event_date_start,
-      location: currentEventRow.event_place,
+      name: eventData?.event_name ?? "Nom de l'événement",
+      date: eventData?.event_date_start ?? "Date inconnue",
+      location: eventData?.event_place ?? "Lieu inconnu",
     }),
-    []
+    [eventData]
   );
 
-  const stats = useMemo<DashboardStat[]>(() => {
-    const eventRegistrations = registrationRows.filter(
-      (row) => row.event_id === currentEventRow.event_id
-    );
-    const confirmedCount = eventRegistrations.filter(
-      (row) => row.registration_status === "accepted"
-    ).length;
-
-    const pendingTasks = taskRows.filter((row) => row.task_status === "open").length;
-    const staffTotal = userEventRows.length;
-    const completedTasks = taskRows.filter((row) => row.task_status === "validated").length;
-    const ratingValue = eventRegistrations.length > 0
-      ? (3 + (confirmedCount / eventRegistrations.length) * 2).toFixed(1)
-      : "0.0";
-    const ratingPercentage = eventRegistrations.length > 0
-      ? Math.round((confirmedCount / eventRegistrations.length) * 100)
-      : 0;
-
-    return [
+  const stats = useMemo<DashboardStat[]>(
+    () => [
       {
         label: "Invites",
-        value: String(eventRegistrations.length),
-        subtext: `${confirmedCount} confirmes`,
+        value: "0",
+        subtext: "A brancher",
         icon: Users,
         color: "from-cyan-400 to-cyan-500",
       },
       {
         label: "Rating",
-        value: `${ratingValue}/5`,
-        subtext: `${ratingPercentage}% des invites ont notes`,
+        value: "0/5",
+        subtext: "A brancher",
         icon: CircleStar,
         color: "from-sky-400 to-sky-500",
       },
       {
         label: "Staff totale",
-        value: String(staffTotal),
-        subtext: `${staffTotal} managers de l'evenement`,
+        value: "0",
+        subtext: "A brancher",
         icon: IdCardLanyard,
         color: "from-blue-400 to-blue-500",
       },
       {
         label: "Taches en attente",
-        value: String(pendingTasks),
-        subtext: `${completedTasks} completees`,
+        value: "0",
+        subtext: "A brancher",
         icon: SquareCheckBig,
         color: "from-cyan-500 to-blue-500",
       },
-    ];
-  }, []);
+    ],
+    []
+  );
 
-  const recentActivity = useMemo<DashboardActivity[]>(() => {
-    const acceptedRegistration = registrationRows.find(
-      (row) => row.registration_status === "accepted"
-    );
-    const completedTask = taskRows.find((row) => row.task_status === "validated");
-    const highestBudgetTask = [...taskRows].sort((a, b) => b.task_budget - a.task_budget)[0];
-    const latestActivity = [...activityRows].sort(
-      (a, b) =>
-        new Date(b.activity_modified_at).getTime() -
-        new Date(a.activity_modified_at).getTime()
-    )[0];
-
-    return [
+  const recentActivity = useMemo<DashboardActivity[]>(
+    () => [
       {
-        action: acceptedRegistration
-          ? `Inscription acceptee #${acceptedRegistration.registration_id}`
-          : "Aucune inscription acceptee",
-        time: "Il y a 2 heures",
+        action: "Activité récente à brancher",
+        time: "Bientôt",
       },
+    ],
+    []
+  );
+
+  const upcomingTasks = useMemo<DashboardTask[]>(
+    () => [
       {
-        action: completedTask
-          ? `Tache completee: ${completedTask.task_name}`
-          : "Aucune tache completee",
-        time: "Il y a 5 heures",
+        task: "Tâches à brancher",
+        date: eventData?.event_date_start ?? "Date inconnue",
       },
-      {
-        action: highestBudgetTask
-          ? `Budget alloue: ${highestBudgetTask.task_name} (${highestBudgetTask.task_budget.toLocaleString("fr-FR")}EUR)`
-          : "Aucun budget renseigne",
-        time: "Il y a 1 jour",
-      },
-      {
-        action: latestActivity
-          ? `Activite mise a jour: ${latestActivity.activity_name}`
-          : "Aucune activite recente",
-        time: "Il y a 2 jours",
-      },
-    ];
-  }, []);
+    ],
+    [eventData]
+  );
 
-  const upcomingTasks = useMemo<DashboardTask[]>(() => {
-    return [...taskRows]
-      .filter((row) => row.task_status === "open")
-      .sort(
-        (a, b) =>
-          new Date(a.task_deadline).getTime() - new Date(b.task_deadline).getTime()
-      )
-      .slice(0, 3)
-      .map((row) => ({
-        task: row.task_name,
-        date: row.task_deadline,
-      }));
-  }, []);
-
-  const progressItems = useMemo(() => {
-    const completedTasks = taskRows.filter((row) => row.task_status === "validated").length;
-    const acceptedRegistrations = registrationRows.filter(
-      (row) => row.registration_status === "accepted"
-    ).length;
-    const activeChannels = channelRows.filter((row) => !row.isClosed).length;
-
-    const planningPercent = taskRows.length > 0 ? Math.round((completedTasks / taskRows.length) * 100) : 0;
-    const registrationPercent =
-      registrationRows.length > 0
-        ? Math.round((acceptedRegistrations / registrationRows.length) * 100)
-        : 0;
-    const equipsPercent = channelRows.length > 0 ? Math.round((activeChannels / channelRows.length) * 100) : 0;
-
-    return [
+  const progressItems = useMemo(
+    () => [
       {
         label: "Planification generale",
-        value: `${planningPercent}%`,
-        widthPercent: planningPercent,
+        value: "0%",
+        widthPercent: 0,
       },
       {
         label: "Confirmation des invites",
-        value: `${registrationPercent}%`,
-        widthPercent: registrationPercent,
+        value: "0%",
+        widthPercent: 0,
       },
       {
         label: "Equipes en place",
-        value: `${equipsPercent}%`,
-        widthPercent: equipsPercent,
+        value: "0%",
+        widthPercent: 0,
       },
-    ];
-  }, []);
+    ],
+    []
+  );
 
-  const currentUserName = activeUserRow.user_name;
+  if (loading) {
+    return (
+      <div className="rounded-2xl border border-cyan-100 bg-white p-6 text-slate-500">
+        Chargement du dashboard...
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="rounded-2xl border border-red-200 bg-white p-6 text-red-600">
+        {error}
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
-      <OrganizerDashboardWelcome userName={currentUserName} event={currentEvent} />
-
+      <OrganizerDashboardWelcome userName="Nom utilisateur" event={currentEvent} />
       <OrganizerDashboardStats stats={stats} />
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
@@ -314,5 +186,19 @@ export default function OrganizerDashboardPage() {
 
       <OrganizerDashboardProgress items={progressItems} />
     </div>
+  );
+}
+
+export default function OrganizerDashboardPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="rounded-2xl border border-cyan-100 bg-white p-6 text-slate-500">
+          Chargement du dashboard...
+        </div>
+      }
+    >
+      <OrganizerDashboardContent />
+    </Suspense>
   );
 }

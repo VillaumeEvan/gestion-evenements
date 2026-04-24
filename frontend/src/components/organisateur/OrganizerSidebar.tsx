@@ -1,5 +1,8 @@
+"use client";
+
+import { Suspense } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { CheckSquare, Clock, LayoutDashboard, Users } from "lucide-react";
 
 type OrganizerSidebarProps = {
@@ -37,12 +40,14 @@ const organizerModules: OrganizerModule[] = [
   },
 ];
 
-export function OrganizerSidebar({
+function OrganizerSidebarContent({
   sidebarOpen,
   onNavigateMobile,
   compact = false,
 }: Readonly<OrganizerSidebarProps>) {
   const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const eventId = searchParams.get("id");
   const sidebarClosed = !sidebarOpen;
 
   let asideStateClasses = "hidden lg:block lg:w-16 lg:translate-x-0";
@@ -60,6 +65,7 @@ export function OrganizerSidebar({
         {organizerModules.map((module) => {
           const isActive = pathname === module.href;
           const Icon = module.icon;
+          const moduleHref = eventId ? `${module.href}?id=${eventId}` : module.href;
 
           let itemLayoutClasses = "";
           if (sidebarClosed) {
@@ -78,7 +84,7 @@ export function OrganizerSidebar({
           return (
             <Link
               key={module.href}
-              href={module.href}
+              href={moduleHref}
               onClick={() => {
                 if (window.innerWidth < 1024) {
                   onNavigateMobile();
@@ -100,5 +106,13 @@ export function OrganizerSidebar({
         })}
       </nav>
     </aside>
+  );
+}
+
+export function OrganizerSidebar(props: Readonly<OrganizerSidebarProps>) {
+  return (
+    <Suspense fallback={null}>
+      <OrganizerSidebarContent {...props} />
+    </Suspense>
   );
 }

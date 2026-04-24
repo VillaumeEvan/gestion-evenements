@@ -36,7 +36,7 @@ router.get("/api/event/:eventId/task", (req, res) => {
     let query = "SELECT * FROM Event WHERE event_id = $1;"
     db.one(query, [event_id])
     .then(() => {
-        query = "SELECT task_id, task_name, task_status, task_description, task_budget "
+        query = "SELECT task_id, task_name, task_status, task_description, task_budget, "
         + "task_deadline, task_created_at, task_modified_at FROM Task "
         + "NATURAL JOIN Channel NATURAL JOIN Event "
         + "WHERE event_id = $1;"
@@ -72,7 +72,7 @@ router.get("/api/channel/:channelId/task", (req, res) => {
     
     db.one(query, [channel_id])
     .then(() => {
-        query = "SELECT task_id, task_name, task_status, task_description, task_budget "
+        query = "SELECT task_id, task_name, task_status, task_description, task_budget, "
         + "task_deadline, task_created_at, task_modified_at FROM Task "
         + "WHERE channel_id = $1;"
 

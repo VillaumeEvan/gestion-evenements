@@ -1,58 +1,49 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { GuestManagementAddForm } from "@/components/organisateur/guest-management/GuestManagementAddForm";
 import { GuestManagementFilters } from "@/components/organisateur/guest-management/GuestManagementFilters";
 import { GuestManagementHeader } from "@/components/organisateur/guest-management/GuestManagementHeader";
 import { GuestManagementList } from "@/components/organisateur/guest-management/GuestManagementList";
 import { GuestManagementStats } from "@/components/organisateur/guest-management/GuestManagementStats";
-import { type Guest, type InviteFilter } from "@/components/organisateur/guest-management/types";
+import {
+  type Guest,
+  type InviteFilter,
+  type InviteStatus,
+} from "@/components/organisateur/guest-management/types";
 
-const initialGuests: Guest[] = [
-  {
-    id: "1",
-    name: "Invite 1",
-    email: "invite1@example.com",
-    source: "participant",
-    status: "participant_accepted",
-    invitationSent: true,
-  },
-  {
-    id: "2",
-    name: "Invite 2",
-    email: "invite2@example.com",
-    source: "participant",
-    status: "participant_pending",
-    invitationSent: true,
-  },
-  {
-    id: "3",
-    name: "Invite 3",
-    email: "invite3@example.com",
-    source: "guest",
-    status: "guest_pending",
-    invitationSent: true,
-  },
-  {
-    id: "4",
-    name: "Invite 4",
-    email: "invite4@example.com",
-    source: "guest",
-    status: "guest_accepted",
-    invitationSent: true,
-  },
-  {
-    id: "5",
-    name: "Invite 5",
-    email: "invite5@example.com",
-    source: "guest",
-    status: "guest_refused",
-    invitationSent: true,
-  },
-];
+type RegistrationApiData = {
+  registration_id: number;
+  event_id: number;
+  guest_uuid: string;
+  registration_doc_path: string | null;
+  registration_message: string | null;
+  registration_status: string | null;
+  registration_modified_at: string | null;
+  registration_created_at: string | null;
+};
 
-export default function OrganizerGuestManagementPage() {
-  const [guests, setGuests] = useState<Guest[]>(initialGuests);
+type GuestApiData = {
+  guest_uuid: string;
+  guest_email: string;
+  guest_name: string | null;
+  guest_surname: string | null;
+};
+
+type GuestListItem = Guest & {
+  registrationId: number;
+  guestUuid: string;
+};
+
+function OrganizerGuestManagementContent() {
+  const searchParams = useSearchParams();
+  const eventId = searchParams.get("id");
+
+  const [guests, setGuests] = useState<GuestListItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
   const [showAddForm, setShowAddForm] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
   const [filterStatus, setFilterStatus] = useState<InviteFilter>("all");
@@ -60,6 +51,63 @@ export default function OrganizerGuestManagementPage() {
     name: "",
     email: "",
   });
+
+  const loadGuests = useCallback(async () => {
+    if (!eventId) {
+      setError("Aucun événement sélectionné.");
+      setLoading(false);
+      return;
+    }
+
+    try {
+      setLoading(true);
+      setError(null);
+
+      const registrationsResponse = await fetch(`/api/event/${eventId}/registration`);
+      if (!registrationsResponse.ok) {
+        throw new Error("Impossible de charger les inscriptions.");
+      }
+
+      const registrationsResult = await registrationsResponse.json();
+      const registrations: RegistrationApiData[] = Array.isArray(registrationsResult.data)
+        ? registrationsResult.data
+        : [];
+
+      const guestsDetailed = await Promise.all(
+        registrations.map(async (registration) => {
+          const guestResponse = await fetch(`/api/guest/${registration.guest_uuid}`);
+          if (!guestResponse.ok) {
+            throw new Error(`Impossible de charger le guest ${registration.guest_uuid}.`);
+          }
+
+          const guestResult = await guestResponse.json();
+          const guestData: GuestApiData = guestResult.data;
+
+          return {
+            id: String(registration.registration_id),
+            registrationId: registration.registration_id,
+            guestUuid: registration.guest_uuid,
+            name: [guestData.guest_name, guestData.guest_surname].filter(Boolean).join(" ").trim() || "Invite",
+            email: guestData.guest_email ?? "",
+            source: "guest" as const,
+            status: mapRegistrationStatus(registration.registration_status),
+            invitationSent: true,
+          };
+        })
+      );
+
+      setGuests(guestsDetailed);
+    } catch (err) {
+      console.error(err);
+      setError("Erreur lors du chargement des invités.");
+    } finally {
+      setLoading(false);
+    }
+  }, [eventId]);
+
+  useEffect(() => {
+    loadGuests();
+  }, [loadGuests]);
 
   const filteredGuests = useMemo(
     () =>
@@ -99,64 +147,145 @@ export default function OrganizerGuestManagementPage() {
     };
   }, [guests]);
 
-  const handleAddGuest = (e: React.SyntheticEvent) => {
+  const handleAddGuest = async (e: React.SyntheticEvent) => {
     e.preventDefault();
 
-    const idSeed = Date.now();
-
-    setGuests((prev) => [
-      ...prev,
-      {
-        id: String(idSeed),
-        name: newGuest.name.trim() || "Invite",
-        email: newGuest.email,
-        source: "participant",
-        status: "participant_pending",
-        invitationSent: true,
-      },
-    ]);
-
-    setNewGuest({ name: "", email: "" });
-    setShowAddForm(false);
-  };
-
-  const handleAccept = (guestId: string) => {
-    setGuests((prev) =>
-      prev.map((guest) =>
-        guest.id === guestId
-          ? {
-              ...guest,
-              status: guest.source === "participant" ? "participant_accepted" : "guest_accepted",
-            }
-          : guest
-      )
-    );
-  };
-
-  const handleRefuse = (guestId: string) => {
-    setGuests((prev) =>
-      prev.map((guest) =>
-        guest.id === guestId
-          ? {
-              ...guest,
-              status: "guest_refused",
-            }
-          : guest
-      )
-    );
-  };
-
-  const handleDeleteGuest = (guestId: string) => {
-    const shouldDelete = globalThis.confirm(
-      "Voulez-vous vraiment supprimer ce participant ?"
-    );
-
-    if (!shouldDelete) {
+    if (!eventId) {
+      setError("Aucun événement sélectionné.");
       return;
     }
 
-    setGuests((prev) => prev.filter((guest) => guest.id !== guestId));
+    const trimmedName = newGuest.name.trim();
+    const trimmedEmail = newGuest.email.trim();
+
+    if (!trimmedName || !trimmedEmail) {
+      setError("Merci de remplir le nom et l'email.");
+      return;
+    }
+
+    const [guest_name, ...rest] = trimmedName.split(/\s+/);
+    const guest_surname = rest.join(" ") || "-";
+
+    try {
+      setError(null);
+
+      const createGuestResponse = await fetch("/api/guest/", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          guest_email: trimmedEmail,
+          guest_name,
+          guest_surname,
+        }),
+      });
+
+      if (!createGuestResponse.ok) {
+        throw new Error("Impossible de créer le guest.");
+      }
+
+      const createGuestResult = await createGuestResponse.json();
+      const guestUuid = createGuestResult?.data?.guest_uuid;
+
+      if (!guestUuid) {
+        throw new Error("guest_uuid manquant après création.");
+      }
+
+      const createRegistrationResponse = await fetch(
+        `/api/event/${eventId}/registration/${guestUuid}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            registration_doc_path: "",
+            registration_message: "",
+          }),
+        }
+      );
+
+      if (!createRegistrationResponse.ok) {
+        throw new Error("Impossible de créer l'inscription.");
+      }
+
+      setNewGuest({ name: "", email: "" });
+      setShowAddForm(false);
+      await loadGuests();
+    } catch (err) {
+      console.error(err);
+      setError("Erreur lors de l'ajout de l'invité.");
+    }
   };
+
+  const handleAccept = async (guestId: string) => {
+    const guest = guests.find((item) => item.id === guestId);
+    if (!guest) return;
+
+    try {
+      setError(null);
+
+      const response = await fetch(`/api/registration/${guest.registrationId}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          registration_status: "accepted",
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error("Impossible d'accepter l'invité.");
+      }
+
+      await loadGuests();
+    } catch (err) {
+      console.error(err);
+      setError("Erreur lors de l'acceptation.");
+    }
+  };
+
+  const handleRefuse = async (guestId: string) => {
+    const guest = guests.find((item) => item.id === guestId);
+    if (!guest) return;
+
+    try {
+      setError(null);
+
+      const response = await fetch(`/api/registration/${guest.registrationId}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          registration_status: "refused",
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error("Impossible de refuser l'invité.");
+      }
+
+      await loadGuests();
+    } catch (err) {
+      console.error(err);
+      setError("Erreur lors du refus.");
+    }
+  };
+
+  const handleDeleteGuest = async () => {
+    setError("Suppression non branchée pour le moment : le backend supprime le guest globalement, pas seulement l'inscription de cet événement.");
+  };
+
+  if (loading) {
+    return (
+      <div className="rounded-xl border border-cyan-100 bg-white p-6 text-sm text-gray-700 shadow-sm">
+        Chargement des invités...
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="rounded-xl border border-red-200 bg-white p-6 text-sm text-red-600 shadow-sm">
+        {error}
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -196,5 +325,33 @@ export default function OrganizerGuestManagementPage() {
         onDeleteGuest={handleDeleteGuest}
       />
     </div>
+  );
+}
+
+function mapRegistrationStatus(status: string | null | undefined): InviteStatus {
+  const normalized = (status ?? "").toLowerCase();
+
+  if (normalized.includes("accept")) {
+    return "guest_accepted";
+  }
+
+  if (normalized.includes("refus")) {
+    return "guest_refused";
+  }
+
+  return "guest_pending";
+}
+
+export default function OrganizerGuestManagementPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="rounded-xl border border-cyan-100 bg-white p-6 text-sm text-gray-700 shadow-sm">
+          Chargement des invités...
+        </div>
+      }
+    >
+      <OrganizerGuestManagementContent />
+    </Suspense>
   );
 }
