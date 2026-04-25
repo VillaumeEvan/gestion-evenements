@@ -4,6 +4,13 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { fetchOrganizerNotifications } from "./mockNotifications";
 import { type OrganizerNotification } from "./types";
 
+function getCurrentEventId() {
+  if (typeof window === "undefined") return null;
+
+  const params = new URLSearchParams(window.location.search);
+  return params.get("id");
+}
+
 export function useOrganizerNotifications(userId: string) {
   const [items, setItems] = useState<OrganizerNotification[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -14,7 +21,8 @@ export function useOrganizerNotifications(userId: string) {
     setError(null);
 
     try {
-      const nextItems = await fetchOrganizerNotifications(userId);
+      const eventId = getCurrentEventId();
+      const nextItems = await fetchOrganizerNotifications(userId, eventId);
       setItems(nextItems);
     } catch {
       setError("Impossible de charger les notifications.");
