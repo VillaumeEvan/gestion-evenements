@@ -315,16 +315,6 @@ function OrganizerGuestManagementContent() {
     }
   };
 
-  const handleDeleteGuest = async () => {
-
-    if (isPastEvent) {
-      setError("Cet événement est terminé : la gestion des invités est en lecture seule.");
-      return;
-    }
-
-    setError("Suppression non branchée pour le moment : le backend supprime le guest globalement, pas seulement l'inscription de cet événement.");
-  };
-
   if (loading) {
     return (
       <div className="rounded-xl border border-cyan-100 bg-white p-6 text-sm text-gray-700 shadow-sm">
@@ -384,7 +374,6 @@ function OrganizerGuestManagementContent() {
         readOnly={isPastEvent}
         onAccept={handleAccept}
         onRefuse={handleRefuse}
-        onDeleteGuest={handleDeleteGuest}
       />
     </div>
   );

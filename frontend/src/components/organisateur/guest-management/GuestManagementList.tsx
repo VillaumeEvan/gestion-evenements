@@ -3,7 +3,6 @@ import {
   CheckCircle,
   Clock3,
   Mail,
-  Trash2,
   XCircle,
 } from "lucide-react";
 import { OrganizerEmptyState } from "../common/OrganizerEmptyState";
@@ -14,13 +13,11 @@ export function GuestManagementList({
   readOnly = false,
   onAccept,
   onRefuse,
-  onDeleteGuest,
 }: Readonly<{
   guests: Guest[];
   readOnly?: boolean;
   onAccept: (guestId: string) => void;
   onRefuse: (guestId: string) => void;
-  onDeleteGuest: (guestId: string) => void;
 }>) {
   return (
     <div className="space-y-3">
@@ -125,16 +122,6 @@ export function GuestManagementList({
                       En attente
                     </span>
                   </span>
-                )}
-
-                {!readOnly && (
-                  <button
-                    onClick={() => onDeleteGuest(guest.id)}
-                    className="p-2 text-gray-400 transition-colors hover:text-red-500"
-                    aria-label="Supprimer l'invité"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
                 )}
               </div>
             </div>

@@ -115,7 +115,6 @@ function OrganizerDashboardContent() {
 
       if (tasksResponse.ok) {
         const tasksResult = await tasksResponse.json();
-        console.log("tasks", tasksResult.data);
         setTasks(Array.isArray(tasksResult.data) ? tasksResult.data : []);
       }
 
@@ -211,22 +210,6 @@ const acceptedInvites = registrations.filter((registration) =>
 const inviteProgress =
   totalInvites > 0 ? Math.round((acceptedInvites / totalInvites) * 100) : 0;
 
-const nextTask = tasks
-  .filter((task) => !isTaskDone(task.task_status))
-  .sort((a, b) => {
-    const dateA = a.task_deadline ? new Date(a.task_deadline).getTime() : Infinity;
-    const dateB = b.task_deadline ? new Date(b.task_deadline).getTime() : Infinity;
-    return dateA - dateB;
-  })[0];
-
-const nextActivity = activities
-  .filter((activity) => activity.activity_start)
-  .sort((a, b) => {
-    const dateA = a.activity_start ? new Date(a.activity_start).getTime() : Infinity;
-    const dateB = b.activity_start ? new Date(b.activity_start).getTime() : Infinity;
-    return dateA - dateB;
-  })[0];
-
   const formatSmallDate = (date?: string | null) => {
     if (!date) return "Date inconnue";
 
@@ -304,27 +287,73 @@ const nextActivity = activities
    ]
   );
 
-  const recentActivity = useMemo<DashboardActivity[]>(
-    () => [
-      {
-        action: nextActivity?.activity_name ?? "Aucune activité prévue",
-        time: nextActivity
-          ? formatActivityTime(nextActivity.activity_start)
-          : "Programme vide",
-      },
-    ],
-    [nextActivity]
-  );
+  const upcomingPendingTasks = useMemo(
+  () =>
+    tasks
+      .filter((task) => !isTaskDone(task.task_status))
+      .sort((a, b) => {
+        const dateA = a.task_deadline
+          ? new Date(a.task_deadline).getTime()
+          : Infinity;
+        const dateB = b.task_deadline
+          ? new Date(b.task_deadline).getTime()
+          : Infinity;
+        return dateA - dateB;
+      })
+      .slice(0, 3),
+  [tasks]
+);
 
-  const upcomingTasks = useMemo<DashboardTask[]>(
-    () => [
+const upcomingActivities = useMemo(
+  () =>
+    activities
+      .filter((activity) => activity.activity_start)
+      .sort((a, b) => {
+        const dateA = a.activity_start
+          ? new Date(a.activity_start).getTime()
+          : Infinity;
+        const dateB = b.activity_start
+          ? new Date(b.activity_start).getTime()
+          : Infinity;
+        return dateA - dateB;
+      })
+      .slice(0, 3),
+  [activities]
+);
+
+const upcomingTasks = useMemo<DashboardTask[]>(() => {
+  if (upcomingPendingTasks.length === 0) {
+    return [
       {
-        task: nextTask?.task_name ?? "Aucune tâche en attente",
-        date: nextTask?.task_deadline ? formatSmallDate(nextTask.task_deadline) : "",
+        task: "Aucune tâche en attente",
+        date: "",
       },
-    ],
-    [nextTask]
-  );
+    ];
+  }
+
+  return upcomingPendingTasks.map((task) => ({
+    task: task.task_name ?? "Tâche sans nom",
+    date: task.task_deadline
+      ? formatSmallDate(task.task_deadline)
+      : "Date inconnue",
+  }));
+}, [upcomingPendingTasks]);
+
+const recentActivity = useMemo<DashboardActivity[]>(() => {
+  if (upcomingActivities.length === 0) {
+    return [
+      {
+        action: "Aucune activité prévue",
+        time: "Programme vide",
+      },
+    ];
+  }
+
+  return upcomingActivities.map((activity) => ({
+    action: activity.activity_name ?? "Activité sans nom",
+    time: formatActivityTime(activity.activity_start),
+  }));
+}, [upcomingActivities]);
 
   const progressItems = useMemo(
     () => [
@@ -338,13 +367,8 @@ const nextActivity = activities
         value: `${inviteProgress}%`,
         widthPercent: inviteProgress,
       },
-    {
-      label: "Channels créés",
-      value: `${channels.length}`,
-      widthPercent: channels.length > 0 ? 100 : 0,
-    }
     ],
-    [planningProgress, inviteProgress, channels.length]
+    [planningProgress, inviteProgress]
   );
 
   if (loading) {
