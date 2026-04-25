@@ -124,7 +124,7 @@ export function OrganizerTopbar({
 
                 {!isLoading && !error && items.length === 0 && (
                   <p className="rounded-lg bg-gray-50 p-2 text-xs text-gray-600">
-                    Aucune notification.
+                    Aucune notification pour cet événement.
                   </p>
                 )}
 
@@ -135,7 +135,7 @@ export function OrganizerTopbar({
                       return (
                         <Link
                           key={item.id}
-                          href={item.targetUrl ?? "/organisateur/checklist"}
+                          href={item.targetUrl ?? "/organisateur"}
                           className={`block rounded-lg p-2 transition-colors hover:bg-cyan-100 ${cardClasses}`}
                         >
                           <p className="text-xs font-semibold text-gray-800">{item.title}</p>

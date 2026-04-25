@@ -101,8 +101,6 @@ function OrganizerChecklistContent() {
   });
 
   const canManageAllChannels = role === "event_manager";
-  const canManageTasks = role === "event_manager" || role === "channel_chief";
-  const canManageChannelSettings = role === "event_manager";
 
   const accessibleChannelRows = useMemo(
     () =>
@@ -279,8 +277,27 @@ function OrganizerChecklistContent() {
 
   const formattedEventPlace = eventData?.event_place ?? "Lieu inconnu";
 
+  const isPastEvent = useMemo(() => {
+   const referenceDate = eventData?.event_date_end ?? eventData?.event_date_start;
+
+   if (!referenceDate) return false;
+
+   const parsedDate = new Date(referenceDate);
+
+   if (Number.isNaN(parsedDate.getTime())) return false;
+
+   return parsedDate < new Date();
+  }, [eventData]);
+
+  const isEditableEvent = !isPastEvent;
+
+  const canManageTasks =
+   isEditableEvent && (role === "event_manager" || role === "channel_chief");
+
+  const canManageChannelSettings = isEditableEvent && role === "event_manager";
+
   const handleToggleComplete = async (taskId: string) => {
-    if (!canManageTasks) return;
+    if (isPastEvent || !canManageTasks) return;
 
     const currentTask = taskRows.find((task) => String(task.task_id) === taskId);
     if (!currentTask || !selectedChannel) return;
@@ -306,7 +323,7 @@ function OrganizerChecklistContent() {
   };
 
   const handleDeleteTask = async (taskId: string) => {
-    if (!canManageTasks || !selectedChannel) return;
+    if (isPastEvent || !canManageTasks || !selectedChannel) return;
 
     try {
       const response = await fetch(`/api/task/${taskId}`, {
@@ -327,7 +344,7 @@ function OrganizerChecklistContent() {
   const handleAddTask = async (e: React.SyntheticEvent) => {
     e.preventDefault();
 
-    if (!canManageTasks || !selectedChannel) return;
+    if (isPastEvent || !canManageTasks || !selectedChannel) return;
 
     try {
       const response = await fetch(`/api/channel/${selectedChannel.channel_id}/task`, {
@@ -370,6 +387,11 @@ function OrganizerChecklistContent() {
 
   const handleCreateChannel = async (e: React.FormEvent) => {
    e.preventDefault();
+
+   if (isPastEvent) {
+     setError("Cet événement est terminé : la checklist est en lecture seule.");
+     return;
+   }
 
   if (!eventId) {
     setError("Aucun événement sélectionné.");
@@ -518,6 +540,12 @@ function OrganizerChecklistContent() {
             </div>
           )}
 
+          {isPastEvent && (
+            <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800 shadow-sm">
+              Cet événement est terminé.
+            </div>
+          )}
+
           {!selectedChannel && (
             <div className="rounded-xl border border-cyan-100 bg-white p-6 text-sm text-gray-700 shadow-sm">
               Aucun channel pour cet événement pour le moment.
@@ -588,7 +616,7 @@ function OrganizerChecklistContent() {
                   tasks={filteredTasks}
                   onToggleComplete={handleToggleComplete}
                   onDeleteTask={handleDeleteTask}
-                  canToggle
+                  canToggle={canManageTasks}
                   canDelete={canManageTasks}
                 />
               )}

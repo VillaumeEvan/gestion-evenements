@@ -19,6 +19,38 @@ type ChannelApiData = {
   channel_id?: number;
 };
 
+type EventApiData = {
+  event_id: number;
+  event_name: string | null;
+  event_date_start: string | null;
+  event_date_end: string | null;
+};
+
+async function fetchOne<T>(url: string): Promise<T | null> {
+  try {
+    const response = await fetch(url);
+
+    if (!response.ok) return null;
+
+    const result = await response.json();
+    return result.data ?? null;
+  } catch {
+    return null;
+  }
+}
+
+function isPastEvent(event?: EventApiData | null) {
+  if (!event) return false;
+
+  const referenceDate = event.event_date_end ?? event.event_date_start;
+  if (!referenceDate) return false;
+
+  const parsedDate = new Date(referenceDate);
+  if (Number.isNaN(parsedDate.getTime())) return false;
+
+  return parsedDate < new Date();
+}
+
 function buildTargetUrl(path: string, eventId?: string | null) {
   if (!eventId) return "/organisateur";
   return `${path}?id=${eventId}`;
@@ -115,6 +147,12 @@ export async function fetchOrganizerNotifications(
         5
       ),
     ];
+  }
+
+  const event = await fetchOne<EventApiData>(`/api/project/${eventId}`);
+
+  if (isPastEvent(event)) {
+     return [];
   }
 
   const [registrations, tasks, activities, channels] = await Promise.all([

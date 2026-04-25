@@ -6,6 +6,7 @@ export function GuestManagementFilters({
   searchTerm,
   filterStatus,
   showAddForm,
+  readOnly = false,
   onSearchChange,
   onFilterChange,
   onOpenAddForm,
@@ -13,6 +14,7 @@ export function GuestManagementFilters({
   searchTerm: string;
   filterStatus: InviteFilter;
   showAddForm: boolean;
+  readOnly?: boolean;
   onSearchChange: (value: string) => void;
   onFilterChange: (value: InviteFilter) => void;
   onOpenAddForm: () => void;
@@ -30,6 +32,7 @@ export function GuestManagementFilters({
             className="w-full rounded-lg text-gray-700 border border-gray-200 py-2 pl-10 pr-4 focus:outline-none focus:ring-2 focus:ring-cyan-500"
           />
         </div>
+
         <div className="flex gap-2">
           <select
             value={filterStatus}
@@ -45,7 +48,8 @@ export function GuestManagementFilters({
             <option value="guest_accepted">Guests acceptes</option>
             <option value="guest_refused">Guests refuses</option>
           </select>
-          {!showAddForm && (
+
+          {!readOnly && !showAddForm && (
             <OrganizerPrimaryButton
               onClick={onOpenAddForm}
               fullWidth={false}

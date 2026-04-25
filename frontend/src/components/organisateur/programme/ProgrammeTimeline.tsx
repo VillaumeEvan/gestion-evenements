@@ -4,9 +4,11 @@ import { type ScheduleItem } from "./types";
 export function ProgrammeTimeline({
   schedule,
   onDeleteItem,
+  readOnly = false,
 }: Readonly<{
   schedule: ScheduleItem[];
   onDeleteItem: (id: string) => void;
+  readOnly?: boolean;
 }>) {
   return (
     <div className="rounded-xl border border-cyan-100 bg-white p-6 shadow-sm">
@@ -36,12 +38,16 @@ export function ProgrammeTimeline({
                     </div>
                     <h4 className="text-lg font-semibold text-gray-900">{item.activity}</h4>
                   </div>
-                  <button
-                    onClick={() => onDeleteItem(item.id)}
-                    className="p-2 text-gray-400 transition-colors hover:text-red-500"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
+
+                  {!readOnly && (
+                    <button
+                      onClick={() => onDeleteItem(item.id)}
+                      className="p-2 text-gray-400 transition-colors hover:text-red-500"
+                      aria-label="Supprimer l'activité"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  )}
                 </div>
 
                 {item.description && (

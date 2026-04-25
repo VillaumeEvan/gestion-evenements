@@ -146,8 +146,25 @@ function OrganizerProgrammeContent() {
 
   const formattedEventPlace = eventData?.event_place ?? "Lieu inconnu";
 
+  const isPastEvent = useMemo(() => {
+   const referenceDate = eventData?.event_date_end ?? eventData?.event_date_start;
+
+   if (!referenceDate) return false;
+
+   const parsedDate = new Date(referenceDate);
+
+   if (Number.isNaN(parsedDate.getTime())) return false;
+
+   return parsedDate < new Date();
+  }, [eventData]);
+
   const handleAddItem = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    if (isPastEvent) {
+      setError("Cet événement est terminé : le programme est en lecture seule.");
+      return;
+    }
 
     if (!eventId) {
       setError("Aucun événement sélectionné.");
@@ -192,6 +209,10 @@ function OrganizerProgrammeContent() {
   };
 
   const handleDeleteItem = async (id: string) => {
+    if (isPastEvent) {
+       setError("Cet événement est terminé : le programme est en lecture seule.");
+       return;
+    }
     try {
       setError(null);
 
@@ -241,19 +262,27 @@ function OrganizerProgrammeContent() {
         </div>
       )}
 
-      {!showAddForm && <ProgrammeAddButton onClick={() => setShowAddForm(true)} />}
-
-      {showAddForm && (
-        <ProgrammeAddForm
-          newItem={newItem}
-          onTimeChange={(value) => setNewItem((prev) => ({ ...prev, time: value }))}
-          onDurationChange={(value) => setNewItem((prev) => ({ ...prev, duration: value }))}
-          onActivityChange={(value) => setNewItem((prev) => ({ ...prev, activity: value }))}
-          onDescriptionChange={(value) => setNewItem((prev) => ({ ...prev, description: value }))}
-          onSubmit={handleAddItem}
-          onCancel={() => setShowAddForm(false)}
-        />
+      {isPastEvent && (
+        <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800 shadow-sm">
+           Cet événement est terminé.
+        </div>
       )}
+
+    {!isPastEvent && !showAddForm && (
+       <ProgrammeAddButton onClick={() => setShowAddForm(true)} />
+    )}
+
+    {!isPastEvent && showAddForm && (
+     <ProgrammeAddForm
+       newItem={newItem}
+       onTimeChange={(value) => setNewItem((prev) => ({ ...prev, time: value }))}
+       onDurationChange={(value) => setNewItem((prev) => ({ ...prev, duration: value }))}
+       onActivityChange={(value) => setNewItem((prev) => ({ ...prev, activity: value }))}
+       onDescriptionChange={(value) => setNewItem((prev) => ({ ...prev, description: value }))}
+       onSubmit={handleAddItem}
+       onCancel={() => setShowAddForm(false)}
+    />
+    )}
 
       {activitiesLoading ? (
         <div className="rounded-xl border border-cyan-100 bg-white p-6 text-sm text-gray-700 shadow-sm">
@@ -264,7 +293,7 @@ function OrganizerProgrammeContent() {
           Aucune activité pour cet événement pour le moment.
         </div>
       ) : (
-        <ProgrammeTimeline schedule={schedule} onDeleteItem={handleDeleteItem} />
+        <ProgrammeTimeline schedule={schedule} onDeleteItem={handleDeleteItem} readOnly={isPastEvent} />
       )}
     </div>
   );
