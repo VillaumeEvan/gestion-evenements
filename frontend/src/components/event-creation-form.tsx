@@ -1,6 +1,7 @@
 "use client"
 
-import { useState } from "react"
+import { AlertCircle } from "lucide-react"
+import { useMemo, useState } from "react"
 import DateTimePicker from "@/components/ui/date-time-picker"
 
 const ChevronDownIcon = () => (
@@ -36,6 +37,36 @@ export interface EventFormData {
   readonly description: string
 }
 
+type FormErrors = Partial<Record<keyof EventFormData, string>>
+
+function FieldError({ message }: Readonly<{ message?: string }>) {
+  if (!message) return null
+
+  return (
+    <p className="mt-1 flex items-center gap-1 text-xs font-medium text-red-600">
+      <AlertCircle className="h-3.5 w-3.5" />
+      {message}
+    </p>
+  )
+}
+
+function RequiredLabel({
+  children,
+  htmlFor,
+}: Readonly<{
+  children: React.ReactNode
+  htmlFor?: string
+}>) {
+  return (
+    <label
+      htmlFor={htmlFor}
+      className="text-sm font-semibold uppercase leading-5 tracking-wide text-slate-950"
+    >
+      {children} <span className="text-red-500">*</span>
+    </label>
+  )
+}
+
 export function EventCreationForm({
   onClose,
   onSaveDraft,
@@ -53,12 +84,111 @@ export function EventCreationForm({
     description: "",
   })
 
+  const [errors, setErrors] = useState<FormErrors>({})
+  const [showErrors, setShowErrors] = useState(false)
+
+  const errorCount = useMemo(() => Object.keys(errors).length, [errors])
+
+  const inputClass = (hasError?: boolean) =>
+    `h-14 w-full rounded-lg border bg-slate-50 px-4 py-4 text-base text-slate-700 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50 ${
+      hasError
+        ? "border-red-300 focus:border-red-500 focus:ring-2 focus:ring-red-100"
+        : "border-slate-200 focus:border-cyan-500 focus:ring-2 focus:ring-cyan-100"
+    }`
+
+  const boxClass = (hasError?: boolean) =>
+    `relative flex h-14 items-center overflow-hidden rounded-lg border bg-slate-50 px-4 ${
+      hasError ? "border-red-300" : "border-slate-200"
+    }`
+
+  const validateForm = (data: EventFormData) => {
+    const nextErrors: FormErrors = {}
+
+    if (!data.name.trim()) {
+      nextErrors.name = "Le nom de l'événement est obligatoire."
+    }
+
+    if (!data.location.trim()) {
+      nextErrors.location = "Le lieu de l'événement est obligatoire."
+    }
+
+    if (!data.eventStart) {
+      nextErrors.eventStart = "La date de début est obligatoire."
+    }
+
+    if (!data.eventEnd) {
+      nextErrors.eventEnd = "La date de fin est obligatoire."
+    }
+
+    if (!data.registrationStart) {
+      nextErrors.registrationStart = "La date de début des inscriptions est obligatoire."
+    }
+
+    if (!data.registrationEnd) {
+      nextErrors.registrationEnd = "La date de fin des inscriptions est obligatoire."
+    }
+
+    if (!data.capacity || data.capacity <= 0) {
+      nextErrors.capacity = "Le nombre de places doit être supérieur à 0."
+    }
+
+    if (!data.description.trim()) {
+      nextErrors.description = "La description est obligatoire."
+    }
+
+    if (data.eventStart && data.eventEnd && data.eventEnd < data.eventStart) {
+      nextErrors.eventEnd = "La fin de l'événement doit être après le début."
+    }
+
+    if (
+      data.registrationStart &&
+      data.registrationEnd &&
+      data.registrationEnd < data.registrationStart
+    ) {
+      nextErrors.registrationEnd = "La fin des inscriptions doit être après le début."
+    }
+
+    if (
+      data.registrationStart &&
+      data.eventStart &&
+      data.registrationStart > data.eventStart
+    ) {
+      nextErrors.registrationStart =
+        "Les inscriptions doivent commencer avant le début de l'événement."
+    }
+
+    if (
+      data.registrationEnd &&
+      data.eventStart &&
+      data.registrationEnd > data.eventStart
+    ) {
+      nextErrors.registrationEnd =
+        "Les inscriptions doivent se terminer avant le début de l'événement."
+    }
+
+    return nextErrors
+  }
+
   const handleChange = (field: keyof EventFormData, value: string | number | Date | undefined) => {
-    setFormData((prev) => ({ ...prev, [field]: value }))
+    const nextData = { ...formData, [field]: value }
+    setFormData(nextData)
+
+    if (showErrors) {
+      setErrors(validateForm(nextData))
+    }
   }
 
   const handleSubmit = () => {
     if (isSubmitting) return
+
+    const nextErrors = validateForm(formData)
+    setErrors(nextErrors)
+    setShowErrors(true)
+
+    if (Object.keys(nextErrors).length > 0) {
+      return
+    }
+
     onSubmit?.(formData)
   }
 
@@ -90,94 +220,113 @@ export function EventCreationForm({
               onClick={handleSaveDraft}
               disabled={isSubmitting}
             >
-              Save Draft
+              Enregistrer
             </button>
           </div>
 
           <div className="px-20 py-12">
-            <h2 className="mb-8 text-3xl font-bold text-black">Creation d&apos;un événement</h2>
+            <h2 className="mb-3 text-3xl font-bold text-black">Création d&apos;un événement</h2>
+            <p className="mb-8 text-sm text-slate-500">
+              Les champs marqués d&apos;un <span className="font-semibold text-red-500">*</span> sont obligatoires.
+            </p>
+
+            {showErrors && errorCount > 0 && (
+              <div className="mb-8 rounded-2xl border border-red-200 bg-red-50 p-4 text-red-800 shadow-sm">
+                <div className="flex gap-3">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-red-100">
+                    <AlertCircle className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <p className="font-semibold">Formulaire incomplet</p>
+                    <p className="mt-1 text-sm">
+                      Corrigez {errorCount} champ{errorCount > 1 ? "s" : ""} avant de créer l&apos;événement.
+                    </p>
+                  </div>
+                </div>
+              </div>
+            )}
 
             <div className="flex gap-10 max-lg:flex-col">
               <div className="flex w-[576px] flex-col gap-6 max-lg:w-full">
                 <div className="flex flex-col gap-2">
-                  <label htmlFor="event-name" className="text-sm font-semibold uppercase leading-5 tracking-wide text-slate-950">
-                    NOM DE L&apos;EVENEMENT
-                  </label>
+                  <RequiredLabel htmlFor="event-name">Nom de l&apos;événement</RequiredLabel>
                   <input
                     id="event-name"
                     type="text"
-                    placeholder="NOM"
+                    placeholder="Ex : Forum IA 2026"
                     value={formData.name}
                     onChange={(e) => handleChange("name", e.target.value)}
                     disabled={isSubmitting}
-                    className="h-14 w-full rounded-lg border border-slate-200 bg-slate-50 px-4 py-4 text-base text-gray-500 focus:border-slate-400 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+                    className={inputClass(Boolean(errors.name))}
                   />
+                  <FieldError message={errors.name} />
                 </div>
 
                 <div className="flex flex-col gap-2">
-                  <label htmlFor="event-location" className="text-sm font-semibold uppercase leading-5 tracking-wide text-slate-950">
-                    LIEU DE L&apos;EVENEMENT
-                  </label>
+                  <RequiredLabel htmlFor="event-location">Lieu de l&apos;événement</RequiredLabel>
                   <input
                     id="event-location"
                     type="text"
-                    placeholder="LIEU"
+                    placeholder="Ex : Lyon"
                     value={formData.location}
                     onChange={(e) => handleChange("location", e.target.value)}
                     disabled={isSubmitting}
-                    className="h-14 w-full rounded-lg border border-slate-200 bg-slate-50 px-4 py-4 text-base text-gray-500 focus:border-slate-400 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+                    className={inputClass(Boolean(errors.location))}
                   />
+                  <FieldError message={errors.location} />
                 </div>
 
                 <div className="flex gap-6 max-lg:flex-col">
                   <div className="flex flex-1 flex-col gap-2">
-                    <label className="text-sm font-semibold uppercase leading-5 tracking-wide text-slate-950">
-                      DEBUT DE L&apos;EVENEMENT
-                    </label>
-                    <DateTimePicker
-                      value={formData.eventStart}
-                      onChange={(date) => handleChange("eventStart", date)}
-                    />
+                    <RequiredLabel>Début de l&apos;événement</RequiredLabel>
+                    <div className={errors.eventStart ? "rounded-lg ring-2 ring-red-100" : ""}>
+                      <DateTimePicker
+                        value={formData.eventStart}
+                        onChange={(date) => handleChange("eventStart", date)}
+                      />
+                    </div>
+                    <FieldError message={errors.eventStart} />
                   </div>
 
                   <div className="flex flex-1 flex-col gap-2">
-                    <label className="text-sm font-semibold uppercase leading-5 tracking-wide text-slate-950">
-                      FIN DE L&apos;EVENEMENT
-                    </label>
-                    <DateTimePicker
-                      value={formData.eventEnd}
-                      onChange={(date) => handleChange("eventEnd", date)}
-                    />
+                    <RequiredLabel>Fin de l&apos;événement</RequiredLabel>
+                    <div className={errors.eventEnd ? "rounded-lg ring-2 ring-red-100" : ""}>
+                      <DateTimePicker
+                        value={formData.eventEnd}
+                        onChange={(date) => handleChange("eventEnd", date)}
+                      />
+                    </div>
+                    <FieldError message={errors.eventEnd} />
                   </div>
                 </div>
 
                 <div className="flex gap-6 max-lg:flex-col">
                   <div className="flex flex-1 flex-col gap-2">
-                    <label className="text-sm font-semibold uppercase leading-5 tracking-wide text-slate-950">
-                      DEBUT DES INSCRIPTIONS
-                    </label>
-                    <DateTimePicker
-                      value={formData.registrationStart}
-                      onChange={(date) => handleChange("registrationStart", date)}
-                    />
+                    <RequiredLabel>Début des inscriptions</RequiredLabel>
+                    <div className={errors.registrationStart ? "rounded-lg ring-2 ring-red-100" : ""}>
+                      <DateTimePicker
+                        value={formData.registrationStart}
+                        onChange={(date) => handleChange("registrationStart", date)}
+                      />
+                    </div>
+                    <FieldError message={errors.registrationStart} />
                   </div>
 
                   <div className="flex flex-1 flex-col gap-2">
-                    <label className="text-sm font-semibold uppercase leading-5 tracking-wide text-slate-950">
-                      FIN DES INSCRIPTIONS
-                    </label>
-                    <DateTimePicker
-                      value={formData.registrationEnd}
-                      onChange={(date) => handleChange("registrationEnd", date)}
-                    />
+                    <RequiredLabel>Fin des inscriptions</RequiredLabel>
+                    <div className={errors.registrationEnd ? "rounded-lg ring-2 ring-red-100" : ""}>
+                      <DateTimePicker
+                        value={formData.registrationEnd}
+                        onChange={(date) => handleChange("registrationEnd", date)}
+                      />
+                    </div>
+                    <FieldError message={errors.registrationEnd} />
                   </div>
                 </div>
 
-                <div className="max-w-xs flex flex-col gap-2">
-                  <label htmlFor="capacity-select" className="text-sm font-semibold uppercase leading-5 tracking-wide text-slate-950">
-                    NOMBRE DE PLACES
-                  </label>
-                  <div className="relative flex h-14 items-center overflow-hidden rounded-lg border border-slate-200 bg-slate-50 px-4">
+                <div className="flex max-w-xs flex-col gap-2">
+                  <RequiredLabel htmlFor="capacity-select">Nombre de places</RequiredLabel>
+                  <div className={boxClass(Boolean(errors.capacity))}>
                     <span className="flex-1 text-base text-slate-600">{formData.capacity}</span>
                     <select
                       id="capacity-select"
@@ -197,22 +346,26 @@ export function EventCreationForm({
                       <ChevronDownIcon />
                     </span>
                   </div>
+                  <FieldError message={errors.capacity} />
                 </div>
               </div>
 
               <div className="flex-1">
                 <div className="flex h-full flex-col gap-2">
-                  <label htmlFor="event-description" className="text-sm font-semibold uppercase leading-5 tracking-wide text-slate-950">
-                    DESCRIPTION
-                  </label>
+                  <RequiredLabel htmlFor="event-description">Description</RequiredLabel>
                   <textarea
                     id="event-description"
                     placeholder="Décrivez votre événement"
                     value={formData.description}
                     onChange={(e) => handleChange("description", e.target.value)}
                     disabled={isSubmitting}
-                    className="min-h-96 w-full flex-1 resize-vertical rounded-lg border border-slate-200 bg-slate-50 p-4 text-base text-gray-500 focus:border-slate-400 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+                    className={`min-h-96 w-full flex-1 resize-y rounded-lg border bg-slate-50 p-4 text-base text-slate-700 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50 ${
+                      errors.description
+                        ? "border-red-300 focus:border-red-500 focus:ring-2 focus:ring-red-100"
+                        : "border-slate-200 focus:border-cyan-500 focus:ring-2 focus:ring-cyan-100"
+                    }`}
                   />
+                  <FieldError message={errors.description} />
                 </div>
               </div>
             </div>

@@ -1,112 +1,236 @@
-'use client';
+"use client";
 
-import { useState } from 'react';
-import { useRouter } from 'next/navigation';
-import { EventCreationForm, type EventFormData } from '@/components/event-creation-form';
+import { AlertCircle, CheckCircle2, Loader2 } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import {
+  EventCreationForm,
+  type EventFormData,
+} from "@/components/event-creation-form";
+
+type FormNotice = {
+  type: "error" | "success";
+  title: string;
+  messages: string[];
+};
+
+function formatDateForApi(date?: Date | null) {
+  if (!date) return null;
+  return date.toISOString().split("T")[0];
+}
+
+function validateEventForm(data: EventFormData) {
+  const errors: string[] = [];
+
+  if (!data.name.trim()) {
+    errors.push("Le nom de l'événement est obligatoire.");
+  }
+
+  if (!data.location.trim()) {
+    errors.push("Le lieu de l'événement est obligatoire.");
+  }
+
+  if (!data.description.trim()) {
+    errors.push("La description est obligatoire.");
+  }
+
+  if (!data.eventStart) {
+    errors.push("La date de début de l'événement est obligatoire.");
+  }
+
+  if (!data.eventEnd) {
+    errors.push("La date de fin de l'événement est obligatoire.");
+  }
+
+  if (!data.registrationStart) {
+    errors.push("La date de début des inscriptions est obligatoire.");
+  }
+
+  if (!data.registrationEnd) {
+    errors.push("La date de fin des inscriptions est obligatoire.");
+  }
+
+  if (!data.capacity || data.capacity <= 0) {
+    errors.push("Le nombre de places doit être supérieur à 0.");
+  }
+
+  if (data.eventStart && data.eventEnd && data.eventEnd < data.eventStart) {
+    errors.push("La date de fin de l'événement doit être après la date de début.");
+  }
+
+  if (
+    data.registrationStart &&
+    data.registrationEnd &&
+    data.registrationEnd < data.registrationStart
+  ) {
+    errors.push("La fin des inscriptions doit être après le début des inscriptions.");
+  }
+
+  if (
+    data.registrationStart &&
+    data.eventStart &&
+    data.registrationStart > data.eventStart
+  ) {
+    errors.push("Le début des inscriptions doit être avant le début de l'événement.");
+  }
+
+  if (
+    data.registrationEnd &&
+    data.eventStart &&
+    data.registrationEnd > data.eventStart
+  ) {
+    errors.push("La fin des inscriptions doit être avant le début de l'événement.");
+  }
+
+  return errors;
+}
+
+function FormNoticeBox({ notice }: Readonly<{ notice: FormNotice }>) {
+  const isError = notice.type === "error";
+
+  return (
+    <div
+      className={`rounded-2xl border p-4 shadow-sm ${
+        isError
+          ? "border-red-200 bg-red-50 text-red-800"
+          : "border-green-200 bg-green-50 text-green-800"
+      }`}
+    >
+      <div className="flex gap-3">
+        <div
+          className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${
+            isError ? "bg-red-100" : "bg-green-100"
+          }`}
+        >
+          {isError ? (
+            <AlertCircle className="h-5 w-5" />
+          ) : (
+            <CheckCircle2 className="h-5 w-5" />
+          )}
+        </div>
+
+        <div className="flex-1">
+          <p className="font-semibold">{notice.title}</p>
+
+          {notice.messages.length === 1 ? (
+            <p className="mt-1 text-sm">{notice.messages[0]}</p>
+          ) : (
+            <ul className="mt-2 list-disc space-y-1 pl-5 text-sm">
+              {notice.messages.map((message) => (
+                <li key={message}>{message}</li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
 
 export default function Form3Page() {
   const router = useRouter();
 
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  const [notice, setNotice] = useState<FormNotice | null>(null);
 
   const handleSubmit = async (data: EventFormData) => {
-    setIsSubmitting(true);
-    setErrorMessage(null);
-    setSuccessMessage(null);
+    setNotice(null);
 
-    const payload = {
-      name: data.name,
-      place: data.location,
-      date_start: data.eventStart ? data.eventStart.toISOString().split('T')[0] : null,
-      date_end: data.eventEnd ? data.eventEnd.toISOString().split('T')[0] : null,
-      registration_date_start: data.registrationStart
-        ? data.registrationStart.toISOString().split('T')[0]
-        : null,
-      registration_date_end: data.registrationEnd
-        ? data.registrationEnd.toISOString().split('T')[0]
-        : null,
-      event_max_regist_number: data.capacity,
-      description: data.description,
-    };
+    const validationErrors = validateEventForm(data);
 
-    if (
-     !data.name.trim() ||
-     !data.location.trim() ||
-     !data.eventStart ||
-     !data.eventEnd ||
-     !data.description.trim()
-   ) {
-     setErrorMessage("Merci de remplir tous les champs obligatoires.");
-     setIsSubmitting(false);
-     return;
-    }
-    
-    if (data.capacity <= 0) {
-     setErrorMessage("Le nombre de places doit être supérieur à 0.");
-     setIsSubmitting(false);
-     return;
-    }
-     
-    if (data.eventStart && data.eventEnd && data.eventEnd < data.eventStart) {
-     setErrorMessage("La date de fin de l'événement doit être après la date de début.");
-     setIsSubmitting(false);
-    return;
-    }
-
-    if (
-      data.registrationStart &&
-      data.registrationEnd &&
-      data.registrationEnd < data.registrationStart
-    ) {
-      setErrorMessage("La fin des inscriptions doit être après le début des inscriptions.");
-      setIsSubmitting(false);
+    if (validationErrors.length > 0) {
+      setNotice({
+        type: "error",
+        title: "Impossible de créer l'événement",
+        messages: validationErrors,
+      });
       return;
     }
-    
+
+    setIsSubmitting(true);
+
+    const payload = {
+      name: data.name.trim(),
+      place: data.location.trim(),
+      date_start: formatDateForApi(data.eventStart),
+      date_end: formatDateForApi(data.eventEnd),
+      registration_date_start: formatDateForApi(data.registrationStart),
+      registration_date_end: formatDateForApi(data.registrationEnd),
+      event_max_regist_number: data.capacity,
+      description: data.description.trim(),
+    };
+
     try {
-      const response = await fetch('/api/project/', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+      const response = await fetch("/api/project/", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
 
+      const result = await response.json().catch(() => null);
+
       if (!response.ok) {
-        throw new Error("Erreur lors de la création de l'événement");
+        throw new Error(
+          result?.details ||
+            result?.message ||
+            "Erreur lors de la création de l'événement."
+        );
       }
 
-      setSuccessMessage("Événement créé avec succès.");
+      const createdEventId = result?.data?.event_id;
+
+      setNotice({
+        type: "success",
+        title: "Événement créé avec succès",
+        messages: ["Redirection vers votre espace organisateur..."],
+      });
+
       setTimeout(() => {
-        router.push('/organisateur');
-      }, 1000);
+        if (createdEventId) {
+          router.push(`/organisateur/dashboard?id=${createdEventId}`);
+        } else {
+          router.push("/organisateur");
+        }
+      }, 900);
     } catch (error) {
-      console.error('Failed to submit form:', error);
-      setErrorMessage("Impossible de créer l'événement.");
+      console.error("Failed to submit form:", error);
+
+      setNotice({
+        type: "error",
+        title: "Erreur serveur",
+        messages: [
+          error instanceof Error
+            ? error.message
+            : "Impossible de créer l'événement.",
+        ],
+      });
     } finally {
       setIsSubmitting(false);
     }
   };
 
   const handleSaveDraft = (data: EventFormData) => {
-    localStorage.setItem('eventDraft', JSON.stringify(data));
+    localStorage.setItem("eventDraft", JSON.stringify(data));
+
+    setNotice({
+      type: "success",
+      title: "Brouillon enregistré",
+      messages: ["Vous pourrez reprendre la création plus tard."],
+    });
   };
 
   const handleClose = () => {
-    router.push('/organisateur');
+    router.push("/organisateur");
   };
 
   return (
     <div className="space-y-4">
-      {errorMessage && (
-        <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-          {errorMessage}
-        </div>
-      )}
+      {notice && <FormNoticeBox notice={notice} />}
 
-      {successMessage && (
-        <div className="rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-700">
-          {successMessage}
+      {isSubmitting && (
+        <div className="flex items-center gap-2 rounded-xl border border-cyan-100 bg-white px-4 py-3 text-sm text-cyan-700 shadow-sm">
+          <Loader2 className="h-4 w-4 animate-spin" />
+          Création de l'événement en cours...
         </div>
       )}
 
