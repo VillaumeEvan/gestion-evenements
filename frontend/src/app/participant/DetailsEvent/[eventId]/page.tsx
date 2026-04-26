@@ -86,8 +86,8 @@ export default function EventDetailsPage() {
         });
 
       } catch (err: unknown) {
-        console.error("Erreur d'intégration détaillée:", err);
-        setError(err.message);
+        const message = err instanceof Error ? err.message : 'Erreur';
+        setError(message);
       } finally {
         setLoading(false);
       }
