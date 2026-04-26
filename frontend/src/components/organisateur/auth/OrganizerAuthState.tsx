@@ -1,6 +1,7 @@
 "use client";
 
-import { createContext, useContext } from "react";
+import { createContext, useCallback, useContext, useEffect, useState } from "react";
+import { usePathname, useSearchParams } from "next/navigation";
 
 export type OrganizerRole = "event_manager" | "channel_chief" | "staff";
 
@@ -13,28 +14,93 @@ export type OrganizerAuthSession = {
 
 type OrganizerAuthState = {
   session: OrganizerAuthSession;
+  isLoading: boolean;
+  refreshSession: () => Promise<void>;
 };
 
-// Mocked session used until backend auth/roles endpoints are ready.
-// Change role and accessibleChannelIds to simulate each profile.
-export const MOCK_ORGANIZER_SESSION: OrganizerAuthSession = {
-  userId: "u-2",
-  userName: "Utilisateur 2",
-  role: "event_manager",
-  accessibleChannelIds: [1, 2],
+const FALLBACK_SESSION: OrganizerAuthSession = {
+  userId: "",
+  userName: "Utilisateur",
+  role: "staff",
+  accessibleChannelIds: [],
 };
 
 const OrganizerAuthContext = createContext<OrganizerAuthState | null>(null);
 
+function mapApiRole(apiRole: string | null | undefined): OrganizerRole {
+  if (apiRole === "event_manager") return "event_manager";
+  if (apiRole === "channel_chief") return "channel_chief";
+  return "staff";
+}
+
+async function fetchOrganizerSession(eventId: string | null): Promise<OrganizerAuthSession> {
+  const userEmail =
+    localStorage.getItem("userEmail") ||
+    sessionStorage.getItem("userEmail");
+
+  if (!userEmail) {
+    return FALLBACK_SESSION;
+  }
+
+  const url = eventId
+    ? `/api/organizer/session?eventId=${eventId}&email=${encodeURIComponent(userEmail)}`
+    : `/api/organizer/session?email=${encodeURIComponent(userEmail)}`;
+
+  const response = await fetch(url);
+
+  if (!response.ok) {
+    return FALLBACK_SESSION;
+  }
+
+  const result = await response.json();
+
+  return {
+    userId: result.data?.userId ?? "",
+    userName: result.data?.userName ?? "Utilisateur",
+    role: mapApiRole(result.data?.role),
+    accessibleChannelIds: Array.isArray(result.data?.accessibleChannelIds)
+      ? result.data.accessibleChannelIds.map(Number)
+      : [],
+  };
+}
+
 export function OrganizerAuthProvider({
-  value,
   children,
 }: Readonly<{
-  value: OrganizerAuthState;
   children: React.ReactNode;
 }>) {
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const eventId = searchParams.get("id");
+
+  const [session, setSession] = useState<OrganizerAuthSession>(FALLBACK_SESSION);
+  const [isLoading, setIsLoading] = useState(true);
+
+  const refreshSession = useCallback(async () => {
+    try {
+      setIsLoading(true);
+      const nextSession = await fetchOrganizerSession(eventId);
+      setSession(nextSession);
+    } catch (error) {
+      console.error("Erreur session organisateur:", error);
+      setSession(FALLBACK_SESSION);
+    } finally {
+      setIsLoading(false);
+    }
+  }, [eventId]);
+
+  useEffect(() => {
+    void refreshSession();
+  }, [refreshSession, pathname]);
+
   return (
-    <OrganizerAuthContext.Provider value={value}>
+    <OrganizerAuthContext.Provider
+      value={{
+        session,
+        isLoading,
+        refreshSession,
+      }}
+    >
       {children}
     </OrganizerAuthContext.Provider>
   );
@@ -45,7 +111,9 @@ export function useOrganizerAuth(): OrganizerAuthState {
 
   if (!context) {
     return {
-      session: MOCK_ORGANIZER_SESSION,
+      session: FALLBACK_SESSION,
+      isLoading: false,
+      refreshSession: async () => {},
     };
   }
 
@@ -54,7 +122,7 @@ export function useOrganizerAuth(): OrganizerAuthState {
 
 export function getRoleLabel(role: OrganizerRole): string {
   if (role === "event_manager") {
-    return "Responsable d'evenement";
+    return "Responsable d'événement";
   }
 
   if (role === "channel_chief") {

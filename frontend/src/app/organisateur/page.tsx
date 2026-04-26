@@ -17,15 +17,15 @@ type OrganizerEvent = {
 };
 
 type ApiProject = {
-  id?: number;
-  eventId?: number;
-  name?: string;
-  place?: string;
-  date_start?: string;
-  date_end?: string;
+  event_id: number | string;
+  event_name?: string | null;
+  event_place?: string | null;
+  event_date_start?: string | null;
+  event_date_end?: string | null;
+  user_role?: string | null;
 };
 
-function formatDateLabel(dateStart?: string, dateEnd?: string) {
+function formatDateLabel(dateStart?: string | null, dateEnd?: string | null) {
   if (!dateStart) return "Date inconnue";
 
   const start = new Date(dateStart);
@@ -50,14 +50,41 @@ function formatDateLabel(dateStart?: string, dateEnd?: string) {
   return `${startLabel} - ${endLabel}`;
 }
 
-function getEventStatus(dateEnd?: string, dateStart?: string): EventStatus {
+function getEventStatus(
+  dateEnd?: string | null,
+  dateStart?: string | null
+): EventStatus {
   const ref = dateEnd ?? dateStart;
+
   if (!ref) return "current";
 
   const eventDate = new Date(ref);
+
   if (Number.isNaN(eventDate.getTime())) return "current";
 
   return eventDate < new Date() ? "past" : "current";
+}
+
+function getRoleLabel(userRole?: string | null) {
+  if (userRole === "owner") {
+    return "Vous êtes : Responsable d'événement";
+  }
+
+  if (userRole === "manager") {
+    return "Vous êtes : Chef de channel";
+  }
+
+  if (userRole === "member") {
+    return "Vous êtes : Staff";
+  }
+
+  return "Vous êtes : Membre";
+}
+
+function getUserEmail() {
+  if (typeof window === "undefined") return null;
+
+  return localStorage.getItem("userEmail") || sessionStorage.getItem("userEmail");
 }
 
 export default function OrganizerHomePage() {
@@ -72,24 +99,43 @@ export default function OrganizerHomePage() {
         setLoading(true);
         setError(null);
 
-        const response = await fetch("/api/project/all");
+        const userEmail = getUserEmail();
+
+        if (!userEmail) {
+          setEvents([]);
+          setError("Aucun utilisateur connecté.");
+          return;
+        }
+
+        const response = await fetch(
+           `/api/project/organizer/events?email=${encodeURIComponent(userEmail)}`
+       );
 
         if (!response.ok) {
           throw new Error("Impossible de charger les événements");
         }
 
         const result = await response.json();
-        const apiEvents = Array.isArray(result.data) ? result.data : [];
+        const apiEvents: ApiProject[] = Array.isArray(result.data)
+          ? result.data
+          : [];
 
-        const mappedEvents = apiEvents.map((item: any) => ({
-         id: Number(item.event_id),
-         title: item.event_name ?? "Événement sans nom",
-         roleLabel: "Vous êtes : Responsable d'événement",
-         location: item.event_place ?? "Lieu inconnu",
-         dateLabel: formatDateLabel(item.event_date_start, item.event_date_end),
-         status: getEventStatus(item.event_date_end ?? item.event_date_start),
-         detailsHref: `/organisateur/dashboard?id=${item.event_id}`,
-}));
+        const mappedEvents: OrganizerEvent[] = apiEvents.map((item) => {
+          const eventId = Number(item.event_id);
+
+          return {
+            id: eventId,
+            title: item.event_name ?? "Événement sans nom",
+            roleLabel: getRoleLabel(item.user_role),
+            location: item.event_place ?? "Lieu inconnu",
+            dateLabel: formatDateLabel(
+              item.event_date_start,
+              item.event_date_end
+            ),
+            status: getEventStatus(item.event_date_end, item.event_date_start),
+            detailsHref: `/organisateur/dashboard?id=${eventId}`,
+          };
+        });
 
         setEvents(mappedEvents);
       } catch (err) {
@@ -100,7 +146,7 @@ export default function OrganizerHomePage() {
       }
     }
 
-    loadEvents();
+    void loadEvents();
   }, []);
 
   const filteredEvents = useMemo(
@@ -112,12 +158,15 @@ export default function OrganizerHomePage() {
     <section className="min-h-[calc(100vh-90px)] bg-[#e9f8fd] px-4 py-8 sm:px-8 sm:py-10 lg:px-14">
       <div className="mx-auto w-full max-w-5xl">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <h2 className="text-4xl font-extrabold tracking-tight text-slate-950">Vos evenements</h2>
+          <h2 className="text-4xl font-extrabold tracking-tight text-slate-950">
+            Vos événements
+          </h2>
+
           <Link
             href="/organisateur/creationEvent"
             className="inline-flex h-12 items-center justify-center rounded-xl bg-gradient-to-r from-cyan-500 to-blue-500 px-6 text-sm font-bold text-white transition-opacity hover:opacity-90"
           >
-            Cree un nouvel evenement
+            Créer un nouvel événement
           </Link>
         </div>
 
@@ -132,8 +181,9 @@ export default function OrganizerHomePage() {
                   : "border-transparent text-slate-500 hover:text-slate-700"
               }`}
             >
-              Courants
+              À venir
             </button>
+
             <button
               type="button"
               onClick={() => setActiveTab("past")}
@@ -143,7 +193,7 @@ export default function OrganizerHomePage() {
                   : "border-transparent text-slate-500 hover:text-slate-700"
               }`}
             >
-              Passes
+              Passés
             </button>
           </div>
         </div>
@@ -151,7 +201,7 @@ export default function OrganizerHomePage() {
         <div className="mt-6 space-y-5">
           {loading && (
             <div className="rounded-2xl border border-cyan-100 bg-white p-6 text-slate-500">
-              Chargement des evenements...
+              Chargement des événements...
             </div>
           )}
 
@@ -169,14 +219,20 @@ export default function OrganizerHomePage() {
                 className="flex flex-col gap-5 rounded-2xl border border-cyan-100 bg-white p-6 shadow-[0_1px_2px_rgba(0,0,0,0.03)] md:flex-row md:items-center md:justify-between"
               >
                 <div>
-                  <h3 className="text-3xl font-extrabold text-slate-950">{eventItem.title}</h3>
-                  <p className="mt-1 text-sm text-slate-600">{eventItem.roleLabel}</p>
+                  <h3 className="text-3xl font-extrabold text-slate-950">
+                    {eventItem.title}
+                  </h3>
+
+                  <p className="mt-1 text-sm text-slate-600">
+                    {eventItem.roleLabel}
+                  </p>
 
                   <div className="mt-3 flex flex-wrap items-center gap-3 text-sm text-slate-500">
                     <span className="inline-flex items-center gap-1.5">
                       <CalendarDays className="h-4 w-4" />
                       {eventItem.dateLabel}
                     </span>
+
                     <span className="inline-flex items-center gap-1.5">
                       <MapPin className="h-4 w-4" />
                       {eventItem.location}
@@ -188,14 +244,14 @@ export default function OrganizerHomePage() {
                   href={eventItem.detailsHref}
                   className="inline-flex h-12 min-w-56 items-center justify-center rounded-xl bg-gradient-to-r from-cyan-500 to-blue-500 px-8 text-xl font-bold text-white transition-opacity hover:opacity-90"
                 >
-                  Details
+                  Détails
                 </Link>
               </article>
             ))}
 
           {!loading && !error && filteredEvents.length === 0 && (
             <div className="rounded-2xl border border-dashed border-cyan-200 bg-white/70 p-10 text-center text-slate-500">
-              Aucun evenement dans cette categorie pour le moment.
+              Aucun événement dans cette catégorie pour le moment.
             </div>
           )}
         </div>

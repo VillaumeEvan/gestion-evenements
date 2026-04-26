@@ -13,6 +13,7 @@ import roleRequestRoutes from "./routes/roleRequests.js"
 import roleRoutes from "./routes/role.js"
 import activityRoutes from "./routes/activity.js";
 import guestRegistrationRoutes from "./routes/guestRegistration.js"
+import organizerSessionRoutes from "./routes/organizerSession.js";
 import swaggerDocument from './swagger-output.json' with { type: 'json' }; 
 
 
@@ -44,6 +45,7 @@ app.use("/", roleRequestRoutes);
 app.use("/", roleRoutes);
 app.use("/", guestRegistrationRoutes);
 app.use("/", activityRoutes);
+app.use("/", organizerSessionRoutes);
 // Serve Swagger UI for documentation
 app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerDocument));
 

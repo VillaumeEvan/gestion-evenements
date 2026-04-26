@@ -149,6 +149,10 @@ export default function Form3Page() {
 
     setIsSubmitting(true);
 
+    const userEmail =
+     localStorage.getItem("userEmail") ||
+     sessionStorage.getItem("userEmail");
+
     const payload = {
       name: data.name.trim(),
       place: data.location.trim(),
@@ -158,6 +162,7 @@ export default function Form3Page() {
       registration_date_end: formatDateForApi(data.registrationEnd),
       event_max_regist_number: data.capacity,
       description: data.description.trim(),
+      creator_email: userEmail,
     };
 
     try {

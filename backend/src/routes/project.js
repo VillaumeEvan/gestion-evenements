@@ -18,6 +18,74 @@ router.get("/all", async (req, res) => {
     }
 });
 
+// RECUPERER LES EVENTS LIES A UN UTILISATEUR
+router.get("/organizer/events", async (req, res) => {
+    try {
+        const { email } = req.query;
+
+        if (!email) {
+            return res.status(400).json({
+                success: false,
+                message: "Email manquant."
+            });
+        }
+
+        const user = await db.oneOrNone(
+            'SELECT user_uuid, user_name, user_email FROM "user" WHERE user_email = $1',
+            [email]
+        );
+
+        if (!user) {
+            return res.status(404).json({
+                success: false,
+                message: "Utilisateur introuvable."
+            });
+        }
+
+        const events = await db.manyOrNone(
+            `
+            SELECT DISTINCT
+                e.event_id,
+                e.event_name,
+                e.event_place,
+                e.event_date_start,
+                e.event_date_end,
+                e.event_description,
+                e.is_cancelled,
+                e.is_published,
+                COALESCE(ue.user_role, uc.user_role, 'member') AS user_role
+            FROM event e
+            LEFT JOIN userevent ue
+                ON ue.event_id = e.event_id
+                AND ue.user_uuid = $1
+            LEFT JOIN channel c
+                ON c.event_id = e.event_id
+            LEFT JOIN userchannel uc
+                ON uc.channel_id = c.channel_id
+                AND uc.user_uuid = $1
+            WHERE ue.user_uuid IS NOT NULL
+               OR uc.user_uuid IS NOT NULL
+            ORDER BY e.event_date_start NULLS LAST, e.event_id DESC
+            `,
+            [user.user_uuid]
+        );
+
+        res.json({
+            success: true,
+            count: events.length,
+            data: events
+        });
+
+    } catch (error) {
+        console.error("Erreur GET /organizer/events:", error);
+        res.status(500).json({
+            success: false,
+            message: "Erreur lors du chargement des événements organisateur.",
+            details: error.message
+        });
+    }
+});
+
 // SUPPRIMER UN UTILISATEUR D'UN EVENT
 router.delete("/:eventId/user", async (req, res) => {
     try {
@@ -57,10 +125,26 @@ router.delete("/:eventId/user", async (req, res) => {
 // CRÉER UN NOUVEL EVENT
 router.post("/", async (req, res) => {
     try {
-        const { name, date_start, date_end, place, description, registration_date_start, registration_date_end, event_max_regist_number  } = req.body;
+    const {
+    name,
+    date_start,
+    date_end,
+    place,
+    description,
+    registration_date_start,
+    registration_date_end,
+    event_max_regist_number,
+    creator_email
+    } = req.body;
 
         if (name == null) {
             return res.status(422).json({message:"name attribute can't be null"});
+        }
+
+        if (!creator_email) {
+           return res.status(422).json({
+           message: "creator_email est obligatoire pour lier l'événement à un responsable."
+        });
         }
 
         const query = `
@@ -76,6 +160,24 @@ router.post("/", async (req, res) => {
         const newEvent = await db.one(query, [
             name, date_start, date_end, place, description, registration_date_start, registration_date_end, event_max_regist_number
         ]);
+
+        if (creator_email) {
+    const creator = await db.oneOrNone(
+        'SELECT user_uuid FROM "user" WHERE user_email = $1',
+        [creator_email]
+    );
+
+    if (creator) {
+        await db.none(
+            `
+            INSERT INTO userevent (user_uuid, event_id, user_role)
+            VALUES ($1, $2, 'owner')
+            ON CONFLICT DO NOTHING
+            `,
+            [creator.user_uuid, newEvent.event_id]
+        );
+    }
+}
 
         res.status(201).json({
             success: true,

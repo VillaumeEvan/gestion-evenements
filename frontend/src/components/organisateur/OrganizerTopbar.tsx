@@ -32,16 +32,17 @@ export function OrganizerTopbar({
   } = useOrganizerNotifications(userId);
 
   const handleLogout = () => {
-    // Best-effort cleanup of client-side auth/session artifacts.
-    localStorage.removeItem("userEmail");
-    localStorage.removeItem("authToken");
-    localStorage.removeItem("organizerSession");
-    sessionStorage.removeItem("authToken");
-    sessionStorage.removeItem("organizerSession");
+  localStorage.removeItem("userEmail");
+  sessionStorage.removeItem("userEmail");
 
-    router.push("/");
-    router.refresh();
-  };
+  localStorage.removeItem("authToken");
+  localStorage.removeItem("organizerSession");
+  sessionStorage.removeItem("authToken");
+  sessionStorage.removeItem("organizerSession");
+
+  router.push("/");
+  router.refresh();
+};
 
   return (
     <header className="sticky top-0 z-40 border-b border-cyan-100 bg-white">

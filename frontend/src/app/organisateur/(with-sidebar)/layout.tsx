@@ -14,17 +14,31 @@ export default function OrganisateurLayout({
   const { sidebarOpen, setSidebarOpen } = useOrganizerLayoutState();
   const pathname = usePathname();
   const router = useRouter();
-  const { session } = useOrganizerAuth();
+
+  const { session, isLoading } = useOrganizerAuth();
+
   const isEventManager = session.role === "event_manager";
-  const showGlobalSidebar = isEventManager;
   const isChecklistRoute = pathname.startsWith("/organisateur/checklist");
+
+  const showGlobalSidebar = isEventManager;
   const compactSidebar = isChecklistRoute;
 
   useEffect(() => {
+    if (isLoading) return;
+
     if (!isEventManager && !isChecklistRoute) {
-      router.replace("/organisateur/checklist");
+      const search = window.location.search;
+      router.replace(`/organisateur/checklist${search}`);
     }
-  }, [isChecklistRoute, isEventManager, router]);
+  }, [isLoading, isEventManager, isChecklistRoute, router]);
+
+  if (isLoading) {
+    return (
+      <div className="min-h-[calc(100vh-73px)] bg-cyan-50 p-6 text-sm text-gray-600">
+        Chargement de votre espace organisateur...
+      </div>
+    );
+  }
 
   return (
     <>
@@ -37,8 +51,14 @@ export default function OrganisateurLayout({
           />
         )}
 
-        <main className={`flex-1 ${isChecklistRoute ? "p-0" : "p-4 sm:p-6 lg:p-8"}`}>
-          <div className={isChecklistRoute ? "" : "mx-auto max-w-7xl"}>{children}</div>
+        <main
+          className={`flex-1 ${
+            isChecklistRoute ? "p-0" : "p-4 sm:p-6 lg:p-8"
+          }`}
+        >
+          <div className={isChecklistRoute ? "" : "mx-auto max-w-7xl"}>
+            {children}
+          </div>
         </main>
       </div>
 

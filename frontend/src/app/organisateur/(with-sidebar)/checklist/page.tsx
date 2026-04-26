@@ -33,8 +33,8 @@ type EventApiData = {
 };
 
 type ChannelApiData = {
-  channel_id: number;
-  event_id: number;
+  channel_id: number | string;
+  event_id: number | string;
   channel_name: string;
   is_closed?: boolean;
   isClosed?: boolean;
@@ -60,6 +60,12 @@ type TaskApiData = {
   task_budget: number | null;
 };
 
+type UserApiData = {
+  user_uuid: string;
+  user_name: string;
+  user_email: string;
+};
+
 const stages = [
   { id: "before" as const, label: "Avant l'evenement" },
   { id: "during" as const, label: "Pendant l'evenement" },
@@ -72,23 +78,31 @@ function OrganizerChecklistContent() {
 
   const { sidebarOpen } = useOrganizerLayoutState();
   const {
-    session: { role, accessibleChannelIds },
+    session: { userId, role, accessibleChannelIds },
+    refreshSession,
   } = useOrganizerAuth();
 
   const [eventData, setEventData] = useState<EventApiData | null>(null);
   const [channelRows, setChannelRows] = useState<ChannelApiData[]>([]);
-  const [showChannelForm, setShowChannelForm] = useState(false);
-  const [newChannelName, setNewChannelName] = useState("");
   const [channelMembers, setChannelMembers] = useState<ChannelMemberApiData[]>([]);
+  const [users, setUsers] = useState<UserApiData[]>([]);
   const [taskRows, setTaskRows] = useState<TaskApiData[]>([]);
 
   const [selectedChannelId, setSelectedChannelId] = useState<number | null>(null);
   const [activeStage, setActiveStage] = useState<Stage>("before");
+
+  const [showChannelForm, setShowChannelForm] = useState(false);
+  const [newChannelName, setNewChannelName] = useState("");
+
   const [showAddForm, setShowAddForm] = useState(false);
+  const [selectedUserUuid, setSelectedUserUuid] = useState("");
+  const [selectedUserRole, setSelectedUserRole] = useState("member");
 
   const [loading, setLoading] = useState(true);
   const [channelLoading, setChannelLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [pageError, setPageError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [actionSuccess, setActionSuccess] = useState<string | null>(null);
 
   const [newTask, setNewTask] = useState<Omit<Task, "id">>({
     title: "",
@@ -100,20 +114,27 @@ function OrganizerChecklistContent() {
     taskBudget: 0,
   });
 
+  useEffect(() => {
+    void refreshSession();
+  }, [eventId, refreshSession]);
+
   const canManageAllChannels = role === "event_manager";
 
   const accessibleChannelRows = useMemo(
     () =>
       channelRows.filter(
         (channel) =>
-          canManageAllChannels || accessibleChannelIds.includes(channel.channel_id)
+          canManageAllChannels ||
+          accessibleChannelIds.includes(Number(channel.channel_id))
       ),
     [channelRows, canManageAllChannels, accessibleChannelIds]
   );
 
   const selectedChannel = useMemo(
     () =>
-      accessibleChannelRows.find((channel) => channel.channel_id === selectedChannelId) ??
+      accessibleChannelRows.find(
+        (channel) => Number(channel.channel_id) === selectedChannelId
+      ) ??
       accessibleChannelRows[0] ??
       null,
     [accessibleChannelRows, selectedChannelId]
@@ -143,7 +164,7 @@ function OrganizerChecklistContent() {
       setChannelMembers(Array.isArray(usersResult.members) ? usersResult.members : []);
     } catch (err) {
       console.error(err);
-      setError("Erreur lors du chargement du checklist.");
+      setPageError("Erreur lors du chargement du checklist.");
     } finally {
       setChannelLoading(false);
     }
@@ -151,47 +172,48 @@ function OrganizerChecklistContent() {
 
   const loadChecklistBase = useCallback(async () => {
     if (!eventId) {
-     setError("Aucun événement sélectionné.");
-     setLoading(false);
-     return;
+      setPageError("Aucun événement sélectionné.");
+      setLoading(false);
+      return;
     }
 
     try {
       setLoading(true);
-      setError(null);
+      setPageError(null);
+      setActionError(null);
+      setActionSuccess(null);
 
-    const [eventResponse, channelsResponse] = await Promise.all([
-      fetch(`/api/project/${eventId}`),
-      fetch(`/api/project/${eventId}/channel`),
-    ]);
+      const [eventResponse, channelsResponse, usersResponse] = await Promise.all([
+        fetch(`/api/project/${eventId}`),
+        fetch(`/api/project/${eventId}/channel`),
+        fetch("/api/user/"),
+      ]);
 
-    if (!eventResponse.ok) {
-      throw new Error("Impossible de charger l'événement.");
-    }
+      if (!eventResponse.ok) {
+        throw new Error("Impossible de charger l'événement.");
+      }
 
-    if (!channelsResponse.ok) {
-      throw new Error("Impossible de charger les channels.");
-    }
+      if (!channelsResponse.ok) {
+        throw new Error("Impossible de charger les channels.");
+      }
 
-    const eventResult = await eventResponse.json();
-    const channelsResult = await channelsResponse.json();
+      const eventResult = await eventResponse.json();
+      const channelsResult = await channelsResponse.json();
+      const usersResult = usersResponse.ok ? await usersResponse.json() : { data: [] };
 
-    const fetchedChannels = Array.isArray(channelsResult.data)
-      ? channelsResult.data
-      : [];
-
-    setEventData(eventResult.data ?? null);
-    setChannelRows(fetchedChannels);
+      setEventData(eventResult.data ?? null);
+      setChannelRows(Array.isArray(channelsResult.data) ? channelsResult.data : []);
+      setUsers(Array.isArray(usersResult.data) ? usersResult.data : []);
     } catch (err) {
       console.error(err);
-      setError("Erreur lors du chargement du checklist.");
+      setPageError("Erreur lors du chargement du checklist.");
     } finally {
       setLoading(false);
     }
   }, [eventId]);
 
   useEffect(() => {
-    loadChecklistBase();
+    void loadChecklistBase();
   }, [loadChecklistBase]);
 
   useEffect(() => {
@@ -203,11 +225,11 @@ function OrganizerChecklistContent() {
     }
 
     const currentStillExists = accessibleChannelRows.some(
-      (channel) => channel.channel_id === selectedChannelId
+      (channel) => Number(channel.channel_id) === selectedChannelId
     );
 
     if (!currentStillExists) {
-      setSelectedChannelId(accessibleChannelRows[0].channel_id);
+      setSelectedChannelId(Number(accessibleChannelRows[0].channel_id));
     }
   }, [accessibleChannelRows, selectedChannelId]);
 
@@ -218,18 +240,14 @@ function OrganizerChecklistContent() {
       return;
     }
 
-    loadChannelDetails(selectedChannel.channel_id);
+    void loadChannelDetails(Number(selectedChannel.channel_id));
   }, [selectedChannel, loadChannelDetails]);
 
   const chef = useMemo(
     () =>
       channelMembers.find((member) => {
         const roleValue = member.user_role?.toLowerCase() ?? "";
-        return (
-          roleValue.includes("chief") ||
-          roleValue.includes("chef") ||
-          roleValue.includes("manager")
-        );
+        return roleValue === "manager";
       }) ?? null,
     [channelMembers]
   );
@@ -245,7 +263,7 @@ function OrganizerChecklistContent() {
   const tasks = useMemo(() => {
     return taskRows.map((row) => ({
       id: String(row.task_id),
-      channelId: selectedChannel?.channel_id ?? 0,
+      channelId: Number(selectedChannel?.channel_id ?? 0),
       title: row.task_name,
       description: row.task_description ?? "",
       completed: row.task_status === "validated",
@@ -278,23 +296,35 @@ function OrganizerChecklistContent() {
   const formattedEventPlace = eventData?.event_place ?? "Lieu inconnu";
 
   const isPastEvent = useMemo(() => {
-   const referenceDate = eventData?.event_date_end ?? eventData?.event_date_start;
+    const referenceDate = eventData?.event_date_end ?? eventData?.event_date_start;
 
-   if (!referenceDate) return false;
+    if (!referenceDate) return false;
 
-   const parsedDate = new Date(referenceDate);
+    const parsedDate = new Date(referenceDate);
 
-   if (Number.isNaN(parsedDate.getTime())) return false;
+    if (Number.isNaN(parsedDate.getTime())) return false;
 
-   return parsedDate < new Date();
+    return parsedDate < new Date();
   }, [eventData]);
 
   const isEditableEvent = !isPastEvent;
 
+  const isCurrentUserChannelManager = channelMembers.some(
+    (member) => member.user_uuid === userId && member.user_role === "manager"
+  );
+
   const canManageTasks =
-   isEditableEvent && (role === "event_manager" || role === "channel_chief");
+    isEditableEvent && (role === "event_manager" || isCurrentUserChannelManager);
 
   const canManageChannelSettings = isEditableEvent && role === "event_manager";
+
+  const showChannelListAside =
+    canManageChannelSettings || accessibleChannelRows.length > 0;
+
+  const clearActionMessages = () => {
+    setActionError(null);
+    setActionSuccess(null);
+  };
 
   const handleToggleComplete = async (taskId: string) => {
     if (isPastEvent || !canManageTasks) return;
@@ -302,9 +332,12 @@ function OrganizerChecklistContent() {
     const currentTask = taskRows.find((task) => String(task.task_id) === taskId);
     if (!currentTask || !selectedChannel) return;
 
-    const nextStatus = currentTask.task_status === "validated" ? "open" : "validated";
+    const nextStatus =
+      currentTask.task_status === "validated" ? "open" : "validated";
 
     try {
+      clearActionMessages();
+
       const response = await fetch(`/api/task/${taskId}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
@@ -315,10 +348,10 @@ function OrganizerChecklistContent() {
         throw new Error("Impossible de modifier la tâche.");
       }
 
-      await loadChannelDetails(selectedChannel.channel_id);
+      await loadChannelDetails(Number(selectedChannel.channel_id));
     } catch (err) {
       console.error(err);
-      setError("Erreur lors de la modification de la tâche.");
+      setActionError("Erreur lors de la modification de la tâche.");
     }
   };
 
@@ -326,6 +359,8 @@ function OrganizerChecklistContent() {
     if (isPastEvent || !canManageTasks || !selectedChannel) return;
 
     try {
+      clearActionMessages();
+
       const response = await fetch(`/api/task/${taskId}`, {
         method: "DELETE",
       });
@@ -334,10 +369,11 @@ function OrganizerChecklistContent() {
         throw new Error("Impossible de supprimer la tâche.");
       }
 
-      await loadChannelDetails(selectedChannel.channel_id);
+      await loadChannelDetails(Number(selectedChannel.channel_id));
+      setActionSuccess("Tâche supprimée.");
     } catch (err) {
       console.error(err);
-      setError("Erreur lors de la suppression de la tâche.");
+      setActionError("Erreur lors de la suppression de la tâche.");
     }
   };
 
@@ -346,19 +382,33 @@ function OrganizerChecklistContent() {
 
     if (isPastEvent || !canManageTasks || !selectedChannel) return;
 
+    if (!newTask.title.trim()) {
+      setActionError("Le nom de la tâche est obligatoire.");
+      return;
+    }
+
     try {
-      const response = await fetch(`/api/channel/${selectedChannel.channel_id}/task`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          task_name: newTask.title,
-          task_description: newTask.description,
-          task_deadline:
-            newTask.dueDate ||
-            defaultDeadlineForStage(activeStage, eventData?.event_date_start, eventData?.event_date_end),
-          task_budget: newTask.taskBudget,
-        }),
-      });
+      clearActionMessages();
+
+      const response = await fetch(
+        `/api/channel/${Number(selectedChannel.channel_id)}/task`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            task_name: newTask.title.trim(),
+            task_description: newTask.description.trim(),
+            task_deadline:
+              newTask.dueDate ||
+              defaultDeadlineForStage(
+                activeStage,
+                eventData?.event_date_start,
+                eventData?.event_date_end
+              ),
+            task_budget: newTask.taskBudget,
+          }),
+        }
+      );
 
       if (!response.ok) {
         throw new Error("Impossible d'ajouter la tâche.");
@@ -369,71 +419,178 @@ function OrganizerChecklistContent() {
         description: "",
         completed: false,
         dueDate: "",
-        stage: "before",
-        channelId: selectedChannel.channel_id,
+        stage: activeStage,
+        channelId: Number(selectedChannel.channel_id),
         taskBudget: 0,
       });
+
       setShowAddForm(false);
 
-      await loadChannelDetails(selectedChannel.channel_id);
+      await loadChannelDetails(Number(selectedChannel.channel_id));
+      setActionSuccess("Tâche ajoutée.");
     } catch (err) {
       console.error(err);
-      setError("Erreur lors de la création de la tâche.");
+      setActionError("Erreur lors de la création de la tâche.");
     }
   };
 
-  const showChannelListAside =
-    canManageChannelSettings || accessibleChannelRows.length > 0;
+  const handleAddChannelMember = async (e: React.FormEvent) => {
+    e.preventDefault();
 
-  const handleCreateChannel = async (e: React.FormEvent) => {
-   e.preventDefault();
-
-   if (isPastEvent) {
-     setError("Cet événement est terminé : la checklist est en lecture seule.");
-     return;
-   }
-
-  if (!eventId) {
-    setError("Aucun événement sélectionné.");
-    return;
-  }
-
-  if (!newChannelName.trim()) {
-    setError("Le nom du channel est obligatoire.");
-    return;
-  }
-
-  try {
-    setError(null);
-
-    const response = await fetch("/api/channel/", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        name: newChannelName.trim(),
-        eventId: Number(eventId),
-      }),
-    });
-
-    if (!response.ok) {
-      throw new Error("Impossible de créer le channel.");
+    if (isPastEvent || !selectedChannel) {
+      setActionError("Cet événement est terminé.");
+      return;
     }
 
-    const result = await response.json();
-
-    setNewChannelName("");
-    setShowChannelForm(false);
-
-    await loadChecklistBase();
-
-    if (result?.data?.channel_id) {
-      setSelectedChannelId(Number(result.data.channel_id));
+    if (!selectedUserUuid) {
+      setActionError("Merci de sélectionner un utilisateur.");
+      return;
     }
+
+    const userAlreadyInChannel = channelMembers.some(
+      (member) => member.user_uuid === selectedUserUuid
+    );
+
+    if (userAlreadyInChannel) {
+      setActionError("Cet utilisateur est déjà membre de ce channel.");
+      return;
+    }
+
+    if (selectedUserRole === "manager" && chef) {
+      setActionError(
+        "Ce channel a déjà un chef. Retirez l'ancien chef avant d'en ajouter un nouveau."
+      );
+      return;
+    }
+
+    try {
+      clearActionMessages();
+
+      const response = await fetch(
+        `/api/channel/${Number(selectedChannel.channel_id)}/promotion/${selectedUserUuid}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            requester_uuid: userId,
+            user_role: selectedUserRole,
+          }),
+        }
+      );
+
+      if (!response.ok) {
+        const result = await response.json().catch(() => null);
+        throw new Error(
+          result?.details || "Impossible d'ajouter le membre au channel."
+        );
+      }
+
+      setSelectedUserUuid("");
+      setSelectedUserRole("member");
+
+      await loadChannelDetails(Number(selectedChannel.channel_id));
+      setActionSuccess("Membre ajouté au channel.");
     } catch (err) {
       console.error(err);
-      setError("Erreur lors de la création du channel.");
+      setActionError(
+        err instanceof Error
+          ? err.message
+          : "Erreur lors de l'ajout du membre au channel."
+      );
     }
- };  
+  };
+
+  const handleRemoveChannelMember = async (memberUuid: string) => {
+    if (isPastEvent || !selectedChannel) {
+      setActionError("Cet événement est terminé.");
+      return;
+    }
+
+    try {
+      clearActionMessages();
+
+      const response = await fetch(
+        `/api/channel/${Number(selectedChannel.channel_id)}/user/${memberUuid}`,
+        {
+          method: "DELETE",
+        }
+      );
+
+      if (!response.ok) {
+        const result = await response.json().catch(() => null);
+        throw new Error(
+          result?.details || "Impossible de retirer le membre du channel."
+        );
+      }
+
+      await loadChannelDetails(Number(selectedChannel.channel_id));
+      setActionSuccess("Membre retiré du channel.");
+    } catch (err) {
+      console.error(err);
+      setActionError(
+        err instanceof Error
+          ? err.message
+          : "Erreur lors du retrait du membre du channel."
+      );
+    }
+  };
+
+  const handleCreateChannel = async (e: React.FormEvent) => {
+    e.preventDefault();
+
+    if (isPastEvent) {
+      setActionError("Cet événement est terminé.");
+      return;
+    }
+
+    if (!eventId) {
+      setActionError("Aucun événement sélectionné.");
+      return;
+    }
+
+    if (!newChannelName.trim()) {
+      setActionError("Le nom du channel est obligatoire.");
+      return;
+    }
+
+    try {
+      clearActionMessages();
+
+      const response = await fetch("/api/channel/", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: newChannelName.trim(),
+          eventId: Number(eventId),
+        }),
+      });
+
+      if (!response.ok) {
+        const result = await response.json().catch(() => null);
+        throw new Error(result?.message || "Impossible de créer le channel.");
+      }
+
+      const result = await response.json();
+
+      setNewChannelName("");
+      setShowChannelForm(false);
+
+      await loadChecklistBase();
+
+      if (result?.data?.channel_id) {
+        setSelectedChannelId(Number(result.data.channel_id));
+      }
+
+      setActionSuccess("Channel créé.");
+    } catch (err) {
+      console.error(err);
+      setActionError(
+        err instanceof Error
+          ? err.message
+          : "Erreur lors de la création du channel."
+      );
+    }
+  };
 
   if (loading) {
     return (
@@ -443,10 +600,10 @@ function OrganizerChecklistContent() {
     );
   }
 
-  if (error) {
+  if (pageError) {
     return (
       <div className="rounded-xl border border-red-200 bg-white p-6 text-sm text-red-600 shadow-sm">
-        {error}
+        {pageError}
       </div>
     );
   }
@@ -468,47 +625,52 @@ function OrganizerChecklistContent() {
           }`}
         >
           <div className="flex items-center justify-between px-4 py-4">
-           <p className="text-sm font-semibold text-gray-900">Channels</p>
+            <p className="text-sm font-semibold text-gray-900">Channels</p>
 
-        {canManageChannelSettings && (
-            <button
+            {canManageChannelSettings && (
+              <button
                 type="button"
                 onClick={() => setShowChannelForm((prev) => !prev)}
                 className="rounded-md bg-cyan-500 px-3 py-1.5 text-sm font-medium text-white hover:bg-cyan-600"
-            >
+              >
                 {showChannelForm ? "Fermer" : "Ajouter"}
-            </button>
-           )}
+              </button>
+            )}
           </div>
+
           {canManageChannelSettings && showChannelForm && (
-          <form onSubmit={handleCreateChannel} className="space-y-2 px-4 pb-4">
-    <input
-      type="text"
-      value={newChannelName}
-      onChange={(e) => setNewChannelName(e.target.value)}
-      placeholder="Nom du channel"
-      className="w-full rounded-md border border-gray-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-500"
-    />
-        <button
-          type="submit"
-          className="w-full rounded-md bg-cyan-500 px-3 py-2 text-sm font-medium text-white hover:bg-cyan-600"
-        >
-          Créer le channel
-        </button>
-       </form>
-     )}
+            <form onSubmit={handleCreateChannel} className="space-y-2 px-4 pb-4">
+              <input
+                type="text"
+                value={newChannelName}
+                onChange={(e) => setNewChannelName(e.target.value)}
+                placeholder="Nom du channel"
+                className="w-full rounded-md border border-gray-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-500"
+              />
+
+              <button
+                type="submit"
+                className="w-full rounded-md bg-cyan-500 px-3 py-2 text-sm font-medium text-white hover:bg-cyan-600"
+              >
+                Créer le channel
+              </button>
+            </form>
+          )}
 
           <nav className="space-y-1 px-2 pb-3">
             {accessibleChannelRows.map((channel) => {
-              const count = channel.channel_id === selectedChannel?.channel_id ? taskRows.length : 0;
-              const active = channel.channel_id === selectedChannel?.channel_id;
+              const channelId = Number(channel.channel_id);
+              const active = channelId === Number(selectedChannel?.channel_id);
+              const count = active ? taskRows.length : 0;
 
               return (
                 <button
                   key={channel.channel_id}
+                  type="button"
                   onClick={() => {
-                    setSelectedChannelId(channel.channel_id);
+                    setSelectedChannelId(channelId);
                     setShowAddForm(false);
+                    clearActionMessages();
                   }}
                   className={`flex w-full items-center justify-between rounded-lg px-3 py-3 text-left transition-all ${
                     active
@@ -516,7 +678,9 @@ function OrganizerChecklistContent() {
                       : "text-gray-600 hover:bg-cyan-50/50"
                   }`}
                 >
-                  <span className="text-sm font-medium">{channel.channel_name}</span>
+                  <span className="text-sm font-medium">
+                    {channel.channel_name}
+                  </span>
                   <span className="rounded-full bg-white px-2 py-0.5 text-xs text-gray-500">
                     {count}
                   </span>
@@ -531,11 +695,25 @@ function OrganizerChecklistContent() {
         <div className="mx-auto max-w-7xl space-y-6">
           <ChecklistHeader />
 
+          {actionError && (
+            <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700 shadow-sm">
+              {actionError}
+            </div>
+          )}
+
+          {actionSuccess && (
+            <div className="rounded-xl border border-green-200 bg-green-50 p-4 text-sm text-green-700 shadow-sm">
+              {actionSuccess}
+            </div>
+          )}
+
           {eventData && (
             <div className="rounded-xl border border-cyan-100 bg-white p-4 text-sm text-gray-700 shadow-sm">
-              <p className="font-semibold text-gray-900">{eventData.event_name ?? "Événement"}</p>
+              <p className="font-semibold text-gray-900">
+                {eventData.event_name ?? "Événement"}
+              </p>
               <p>
-                 {formattedEventPlace} · {formattedEventDate}
+                {formattedEventPlace} · {formattedEventDate}
               </p>
             </div>
           )}
@@ -560,11 +738,99 @@ function OrganizerChecklistContent() {
                     <UserCheck className="h-4 w-4" />
                     Chef: {chef?.user_name ?? "Non assigne"}
                   </span>
+
                   <span className="inline-flex items-center gap-1 rounded-full bg-blue-100 px-3 py-1 text-blue-700">
                     <Users className="h-4 w-4" />
                     Membres: {teamMembers.length}
                   </span>
                 </div>
+              </div>
+
+              <div className="rounded-xl border border-cyan-100 bg-white p-4 shadow-sm">
+                <div className="mb-4 flex items-center justify-between">
+                  <h3 className="font-semibold text-gray-900">
+                    Équipe du channel
+                  </h3>
+
+                  <span className="text-sm text-gray-500">
+                    {channelMembers.length} membre
+                    {channelMembers.length > 1 ? "s" : ""}
+                  </span>
+                </div>
+
+                {!isPastEvent && canManageChannelSettings && (
+                  <form
+                    onSubmit={handleAddChannelMember}
+                    className="mb-4 grid gap-3 md:grid-cols-[1fr_160px_auto]"
+                  >
+                    <select
+                      value={selectedUserUuid}
+                      onChange={(e) => setSelectedUserUuid(e.target.value)}
+                      className="rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-cyan-500"
+                    >
+                      <option value="">Sélectionner un utilisateur</option>
+
+                      {users.map((user) => (
+                        <option key={user.user_uuid} value={user.user_uuid}>
+                          {user.user_name} — {user.user_email}
+                        </option>
+                      ))}
+                    </select>
+
+                    <select
+                      value={selectedUserRole}
+                      onChange={(e) => setSelectedUserRole(e.target.value)}
+                      className="rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-cyan-500"
+                    >
+                      <option value="member">Staff</option>
+                      <option value="manager">Chef de channel</option>
+                    </select>
+
+                    <button
+                      type="submit"
+                      className="rounded-lg bg-cyan-500 px-4 py-2 text-sm font-medium text-white hover:bg-cyan-600"
+                    >
+                      Ajouter
+                    </button>
+                  </form>
+                )}
+
+                {channelMembers.length === 0 ? (
+                  <p className="text-sm text-gray-500">
+                    Aucun membre dans ce channel.
+                  </p>
+                ) : (
+                  <div className="space-y-2">
+                    {channelMembers.map((member) => (
+                      <div
+                        key={member.user_uuid}
+                        className="flex items-center justify-between rounded-lg bg-gray-50 px-3 py-2 text-sm"
+                      >
+                        <div>
+                          <p className="font-medium text-gray-900">
+                            {member.user_name}
+                          </p>
+                          <p className="text-xs text-gray-500">
+                            {member.user_email} ·{" "}
+                            {getChannelRoleLabel(member.user_role)}
+                          </p>
+                        </div>
+
+                        {!isPastEvent && canManageChannelSettings && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              handleRemoveChannelMember(member.user_uuid)
+                            }
+                            className="text-xs font-medium text-red-600 hover:underline"
+                          >
+                            Retirer
+                          </button>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
 
               <ChecklistStageTabs
@@ -599,7 +865,7 @@ function OrganizerChecklistContent() {
                     setNewTask((prev) => ({
                       ...prev,
                       taskBudget: Math.max(0, Number(value)),
-                      channelId: selectedChannel.channel_id,
+                      channelId: Number(selectedChannel.channel_id),
                     }))
                   }
                   onSubmit={handleAddTask}
@@ -641,7 +907,11 @@ function deriveStageFromDeadline(
   const eventStart = new Date(eventStartIso).getTime();
   const eventEnd = new Date(eventEndIso).getTime();
 
-  if (Number.isNaN(deadline) || Number.isNaN(eventStart) || Number.isNaN(eventEnd)) {
+  if (
+    Number.isNaN(deadline) ||
+    Number.isNaN(eventStart) ||
+    Number.isNaN(eventEnd)
+  ) {
     return "before";
   }
 
@@ -675,6 +945,14 @@ function defaultDeadlineForStage(
   const eventEnd = eventEndIso ? new Date(eventEndIso) : new Date();
   eventEnd.setDate(eventEnd.getDate() + 7);
   return eventEnd.toISOString().slice(0, 10);
+}
+
+function getChannelRoleLabel(memberRole: string) {
+  if (memberRole === "manager") return "Chef de channel";
+  if (memberRole === "member") return "Staff";
+  if (memberRole === "owner") return "Responsable";
+
+  return memberRole;
 }
 
 export default function OrganizerChecklistPage() {
