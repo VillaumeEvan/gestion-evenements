@@ -131,24 +131,13 @@ function createNotification(
 }
 
 export async function fetchOrganizerNotifications(
-  _userId: string,
-  eventId?: string | null
+  userId: string,
+  eventId: string
 ): Promise<OrganizerNotification[]> {
-  await new Promise((resolve) => setTimeout(resolve, 150));
-
-  if (!eventId) {
-    return [
-      createNotification(
-        "no-event",
-        "Aucun événement sélectionné",
-        "Sélectionnez un événement pour afficher ses notifications.",
-        "info",
-        "/organisateur",
-        5
-      ),
-    ];
+  if (!userId || !eventId) {
+    return [];
   }
-
+  
   const event = await fetchOne<EventApiData>(`/api/project/${eventId}`);
 
   if (isPastEvent(event)) {

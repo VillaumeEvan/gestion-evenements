@@ -12,6 +12,7 @@ import { ChecklistStageTabs } from "@/components/organisateur/checklist/Checklis
 import { ChecklistTaskList } from "@/components/organisateur/checklist/ChecklistTaskList";
 import { type Task } from "@/components/organisateur/checklist/types";
 import { useOrganizerLayoutState } from "@/components/organisateur/OrganizerLayoutState";
+import Link from "next/link";
 
 type TaskEnum = "open" | "cancelled" | "validated";
 type Stage = "before" | "during" | "after";
@@ -312,7 +313,11 @@ function OrganizerChecklistContent() {
   const canManageTasks =
     isEditableEvent && (role === "event_manager" || isCurrentUserChannelManager);
 
-  const canManageChannelSettings = isEditableEvent && role === "event_manager";
+  const canManageChannelMembers =
+    isEditableEvent && (role === "event_manager" || isCurrentUserChannelManager);
+
+  const canManageChannelSettings =
+    isEditableEvent && role === "event_manager";
 
   const showChannelListAside =
     canManageChannelSettings || accessibleChannelRows.length > 0;
@@ -438,6 +443,11 @@ function OrganizerChecklistContent() {
       return;
     }
 
+    if (role !== "event_manager" && selectedUserRole === "manager") {
+      setActionError("Seul le responsable d'événement peut nommer un chef de channel.");
+      return;
+     }
+
     if (!selectedUserUuid) {
       setActionError("Merci de sélectionner un utilisateur.");
       return;
@@ -506,11 +516,15 @@ function OrganizerChecklistContent() {
       clearActionMessages();
 
       const response = await fetch(
-        `/api/channel/${Number(selectedChannel.channel_id)}/user/${memberUuid}`,
-        {
-          method: "DELETE",
-        }
-      );
+  `/api/channel/${Number(selectedChannel.channel_id)}/promotion/${memberUuid}`,
+  {
+    method: "DELETE",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      requester_uuid: userId,
+    }),
+  }
+);
 
       if (!response.ok) {
         const result = await response.json().catch(() => null);
@@ -719,10 +733,45 @@ function OrganizerChecklistContent() {
           )}
 
           {!selectedChannel && (
-            <div className="rounded-xl border border-cyan-100 bg-white p-6 text-sm text-gray-700 shadow-sm">
-              Aucun channel pour cet événement pour le moment.
-            </div>
-          )}
+  <div className="rounded-xl border border-cyan-100 bg-white p-6 text-sm text-gray-700 shadow-sm">
+    {role === "event_manager" ? (
+      <div className="space-y-3">
+        <p className="font-medium text-gray-900">
+          Aucun channel pour cet événement pour le moment.
+        </p>
+        <p>
+          Créez un premier channel pour organiser les tâches et ajouter des membres.
+        </p>
+        {!isPastEvent && (
+          <button
+            type="button"
+            onClick={() => setShowChannelForm(true)}
+            className="rounded-lg bg-cyan-500 px-4 py-2 text-sm font-medium text-white hover:bg-cyan-600"
+          >
+            Créer un channel
+          </button>
+        )}
+      </div>
+    ) : (
+      <div className="space-y-3">
+        <p className="font-medium text-gray-900">
+          Vous n’êtes rattaché à aucun channel pour cet événement.
+        </p>
+        <p>
+          Vous pouvez consulter le programme de l’événement. Les tâches apparaîtront ici quand un responsable vous ajoutera à un channel.
+        </p>
+        {eventId && (
+          <Link
+            href={`/organisateur/programme?id=${eventId}`}
+            className="inline-flex rounded-lg bg-cyan-500 px-4 py-2 text-sm font-medium text-white hover:bg-cyan-600"
+          >
+            Voir le programme
+          </Link>
+        )}
+      </div>
+    )}
+  </div>
+)}
 
           {selectedChannel && (
             <>
@@ -752,7 +801,7 @@ function OrganizerChecklistContent() {
                   </span>
                 </div>
 
-                {!isPastEvent && canManageChannelSettings && (
+                {!isPastEvent && canManageChannelMembers && (
                   <form
                     onSubmit={handleAddChannelMember}
                     className="mb-4 grid gap-3 md:grid-cols-[1fr_160px_auto]"
@@ -772,13 +821,16 @@ function OrganizerChecklistContent() {
                     </select>
 
                     <select
-                      value={selectedUserRole}
-                      onChange={(e) => setSelectedUserRole(e.target.value)}
-                      className="rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-cyan-500"
-                    >
-                      <option value="member">Staff</option>
-                      <option value="manager">Chef de channel</option>
-                    </select>
+  value={selectedUserRole}
+  onChange={(e) => setSelectedUserRole(e.target.value)}
+  className="rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-cyan-500"
+>
+  <option value="member">Staff</option>
+
+  {role === "event_manager" && (
+    <option value="manager">Chef de channel</option>
+  )}
+</select>
 
                     <button
                       type="submit"
@@ -810,7 +862,7 @@ function OrganizerChecklistContent() {
                           </p>
                         </div>
 
-                        {!isPastEvent && canManageChannelSettings && (
+                        {!isPastEvent && canManageChannelMembers && (
                           <button
                             type="button"
                             onClick={() =>

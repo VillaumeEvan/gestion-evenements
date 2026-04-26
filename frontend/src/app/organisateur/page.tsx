@@ -121,21 +121,24 @@ export default function OrganizerHomePage() {
           : [];
 
         const mappedEvents: OrganizerEvent[] = apiEvents.map((item) => {
-          const eventId = Number(item.event_id);
+  const eventId = Number(item.event_id);
 
-          return {
-            id: eventId,
-            title: item.event_name ?? "Événement sans nom",
-            roleLabel: getRoleLabel(item.user_role),
-            location: item.event_place ?? "Lieu inconnu",
-            dateLabel: formatDateLabel(
-              item.event_date_start,
-              item.event_date_end
-            ),
-            status: getEventStatus(item.event_date_end, item.event_date_start),
-            detailsHref: `/organisateur/dashboard?id=${eventId}`,
-          };
-        });
+  return {
+    id: eventId,
+    title: item.event_name ?? "Événement sans nom",
+    roleLabel: getRoleLabel(item.user_role),
+    location: item.event_place ?? "Lieu inconnu",
+    dateLabel: formatDateLabel(
+      item.event_date_start,
+      item.event_date_end
+    ),
+    status: getEventStatus(item.event_date_end, item.event_date_start),
+    detailsHref:
+      item.user_role === "owner"
+        ? `/organisateur/dashboard?id=${eventId}`
+        : `/organisateur/checklist?id=${eventId}`,
+  };
+});
 
         setEvents(mappedEvents);
       } catch (err) {

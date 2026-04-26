@@ -7,6 +7,7 @@ import { ProgrammeAddForm } from "@/components/organisateur/programme/ProgrammeA
 import { ProgrammeHeader } from "@/components/organisateur/programme/ProgrammeHeader";
 import { ProgrammeTimeline } from "@/components/organisateur/programme/ProgrammeTimeline";
 import { type ScheduleItem } from "@/components/organisateur/programme/types";
+import { useOrganizerAuth } from "@/components/organisateur/auth/OrganizerAuthState";
 
 type EventApiData = {
   event_id: number;
@@ -38,6 +39,9 @@ type ActivityRow = {
 function OrganizerProgrammeContent() {
   const searchParams = useSearchParams();
   const eventId = searchParams.get("id");
+  const {
+    session: { role },
+  } = useOrganizerAuth();
 
   const [eventData, setEventData] = useState<EventApiData | null>(null);
   const [activityRows, setActivityRows] = useState<ActivityRow[]>([]);
@@ -158,12 +162,14 @@ function OrganizerProgrammeContent() {
    return parsedDate < new Date();
   }, [eventData]);
 
+  const canManageProgram = role === "event_manager" && !isPastEvent;
+
   const handleAddItem = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (isPastEvent) {
-      setError("Cet événement est terminé : le programme est en lecture seule.");
-      return;
+    if (!canManageProgram) {
+       setError("Vous n'avez pas les droits pour modifier le programme.");
+     return;
     }
 
     if (!eventId) {
@@ -209,10 +215,10 @@ function OrganizerProgrammeContent() {
   };
 
   const handleDeleteItem = async (id: string) => {
-    if (isPastEvent) {
-       setError("Cet événement est terminé : le programme est en lecture seule.");
-       return;
-    }
+    if (!canManageProgram) {
+      setError("Vous n'avez pas les droits pour modifier le programme.");
+    return;
+   }
     try {
       setError(null);
 
@@ -268,21 +274,27 @@ function OrganizerProgrammeContent() {
         </div>
       )}
 
-    {!isPastEvent && !showAddForm && (
-       <ProgrammeAddButton onClick={() => setShowAddForm(true)} />
-    )}
+    {canManageProgram && !showAddForm && (
+  <ProgrammeAddButton onClick={() => setShowAddForm(true)} />
+)}
 
-    {!isPastEvent && showAddForm && (
-     <ProgrammeAddForm
-       newItem={newItem}
-       onTimeChange={(value) => setNewItem((prev) => ({ ...prev, time: value }))}
-       onDurationChange={(value) => setNewItem((prev) => ({ ...prev, duration: value }))}
-       onActivityChange={(value) => setNewItem((prev) => ({ ...prev, activity: value }))}
-       onDescriptionChange={(value) => setNewItem((prev) => ({ ...prev, description: value }))}
-       onSubmit={handleAddItem}
-       onCancel={() => setShowAddForm(false)}
-    />
-    )}
+{canManageProgram && showAddForm && (
+  <ProgrammeAddForm
+    newItem={newItem}
+    onTimeChange={(value) => setNewItem((prev) => ({ ...prev, time: value }))}
+    onDurationChange={(value) =>
+      setNewItem((prev) => ({ ...prev, duration: value }))
+    }
+    onActivityChange={(value) =>
+      setNewItem((prev) => ({ ...prev, activity: value }))
+    }
+    onDescriptionChange={(value) =>
+      setNewItem((prev) => ({ ...prev, description: value }))
+    }
+    onSubmit={handleAddItem}
+    onCancel={() => setShowAddForm(false)}
+  />
+)}
 
       {activitiesLoading ? (
         <div className="rounded-xl border border-cyan-100 bg-white p-6 text-sm text-gray-700 shadow-sm">
@@ -293,7 +305,7 @@ function OrganizerProgrammeContent() {
           Aucune activité pour cet événement pour le moment.
         </div>
       ) : (
-        <ProgrammeTimeline schedule={schedule} onDeleteItem={handleDeleteItem} readOnly={isPastEvent} />
+        <ProgrammeTimeline schedule={schedule} onDeleteItem={handleDeleteItem} readOnly={!canManageProgram} />
       )}
     </div>
   );

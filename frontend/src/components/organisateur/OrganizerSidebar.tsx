@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { CheckSquare, Clock, LayoutDashboard, Users } from "lucide-react";
+import { useOrganizerAuth } from "@/components/organisateur/auth/OrganizerAuthState";
 
 type OrganizerSidebarProps = {
   sidebarOpen: boolean;
@@ -50,7 +51,21 @@ function OrganizerSidebarContent({
   const eventId = searchParams.get("id");
   const sidebarClosed = !sidebarOpen;
 
+  const {
+    session: { role },
+  } = useOrganizerAuth();
+
+  const visibleModules =
+    role === "event_manager"
+      ? organizerModules
+      : organizerModules.filter((module) =>
+          ["/organisateur/checklist", "/organisateur/programme"].includes(
+            module.href
+          )
+        );
+
   let asideStateClasses = "hidden lg:block lg:w-16 lg:translate-x-0";
+
   if (sidebarOpen) {
     asideStateClasses = compact
       ? "w-16 translate-x-0 lg:w-64"
@@ -62,12 +77,15 @@ function OrganizerSidebarContent({
       className={`fixed left-0 top-[73px] z-30 h-[calc(100vh-73px)] border-r border-cyan-100 bg-white transition-all duration-300 lg:sticky ${asideStateClasses}`}
     >
       <nav className={`space-y-1 ${compact ? "p-2 lg:p-4" : "p-4"}`}>
-        {organizerModules.map((module) => {
+        {visibleModules.map((module) => {
           const isActive = pathname === module.href;
           const Icon = module.icon;
-          const moduleHref = eventId ? `${module.href}?id=${eventId}` : module.href;
+          const moduleHref = eventId
+            ? `${module.href}?id=${eventId}`
+            : module.href;
 
           let itemLayoutClasses = "";
+
           if (sidebarClosed) {
             itemLayoutClasses = "justify-center px-2";
           } else if (compact) {
@@ -75,6 +93,7 @@ function OrganizerSidebarContent({
           }
 
           let itemLabelClasses = "";
+
           if (sidebarClosed) {
             itemLabelClasses = "hidden";
           } else if (compact) {
@@ -98,6 +117,7 @@ function OrganizerSidebarContent({
               title={module.label}
             >
               <Icon className="h-5 w-5 flex-shrink-0" />
+
               <span className={`text-sm font-medium ${itemLabelClasses}`}>
                 {module.label}
               </span>

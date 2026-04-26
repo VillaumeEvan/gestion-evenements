@@ -8,6 +8,7 @@ import { OrganizerDashboardProgress } from "@/components/organisateur/dashboard/
 import { OrganizerDashboardStats } from "@/components/organisateur/dashboard/OrganizerDashboardStats";
 import { OrganizerDashboardTasks } from "@/components/organisateur/dashboard/OrganizerDashboardTasks";
 import { OrganizerDashboardWelcome } from "@/components/organisateur/dashboard/OrganizerDashboardWelcome";
+import { useOrganizerAuth } from "@/components/organisateur/auth/OrganizerAuthState";
 import {
   type DashboardActivity,
   type DashboardStat,
@@ -71,6 +72,9 @@ type ChannelApiData = {
 function OrganizerDashboardContent() {
   const searchParams = useSearchParams();
   const eventId = searchParams.get("id");
+  const {
+    session: { userName },
+  } = useOrganizerAuth();
 
   const [eventData, setEventData] = useState<EventApiData | null>(null);
   const [tasks, setTasks] = useState<TaskApiData[]>([]);
@@ -389,7 +393,7 @@ const recentActivity = useMemo<DashboardActivity[]>(() => {
 
   return (
     <div className="space-y-6">
-      <OrganizerDashboardWelcome userName="Nom utilisateur" event={currentEvent} />
+      <OrganizerDashboardWelcome userName={userName} event={currentEvent} />
       <OrganizerDashboardStats stats={stats} />
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">

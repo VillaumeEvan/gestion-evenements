@@ -2,7 +2,6 @@ import express from "express";
 import db from "../db.js";
 
 const router = express.Router();
-const SECRET_KEY = process.env.JWT_SECRET || "1234";
 
 // RECUPERER TOUS LES PROJETS
 router.get("/all", async (req, res) => {
@@ -53,7 +52,12 @@ router.get("/organizer/events", async (req, res) => {
                 e.event_description,
                 e.is_cancelled,
                 e.is_published,
-                COALESCE(ue.user_role, uc.user_role, 'member') AS user_role
+                CASE
+                    WHEN ue.user_role = 'owner' THEN 'owner'
+                    WHEN uc.user_role = 'manager' THEN 'manager'
+                    WHEN ue.user_role = 'manager' THEN 'manager'
+                    ELSE 'member'
+                END AS user_role
             FROM event e
             LEFT JOIN userevent ue
                 ON ue.event_id = e.event_id
@@ -211,9 +215,11 @@ router.put("/:eventId", async (req, res) => {
         for (let date of [date_start, date_end, registration_date_start, registration_date_end]) {
             console.log("date is " + date);
             if (date != null && new Date(date) < new Date()) {
-                res.status(422).json({details:`Date ${date} is inferior to current date.`})
-            }
-        }
+              return res.status(422).json({
+                details: `Date ${date} is inferior to current date.`
+           });
+         }
+         }
         
            
         const query = `

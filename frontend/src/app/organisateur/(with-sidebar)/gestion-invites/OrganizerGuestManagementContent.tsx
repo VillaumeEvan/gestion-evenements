@@ -44,7 +44,7 @@ type EventApiData = {
   event_place: string | null;
 };
 
-export function  OrganizerGuestManagementContent() {
+export function OrganizerGuestManagementContent() {
   const searchParams = useSearchParams();
   const eventId = searchParams.get("id");
 
@@ -179,10 +179,12 @@ export function  OrganizerGuestManagementContent() {
       return parsedDate < new Date();
     }, [eventData]);
 
+    const canManageGuests = !isPastEvent;
+
   const handleAddGuest = async (e: React.SyntheticEvent) => {
     e.preventDefault();
 
-    if (isPastEvent) {
+    if (!canManageGuests) {
        setError("Cet événement est terminé : la gestion des invités est en lecture seule.");
        return;
     }
@@ -254,7 +256,7 @@ export function  OrganizerGuestManagementContent() {
 
   const handleAccept = async (guestId: string) => {
 
-    if (isPastEvent) {
+    if (!canManageGuests) {
       setError("Cet événement est terminé : la gestion des invités est en lecture seule.");
       return;
     }
@@ -286,7 +288,7 @@ export function  OrganizerGuestManagementContent() {
 
   const handleRefuse = async (guestId: string) => {
 
-   if (isPastEvent) {
+   if (!canManageGuests) {
       setError("Cet événement est terminé : la gestion des invités est en lecture seule.");
       return;
     }  
@@ -353,13 +355,13 @@ export function  OrganizerGuestManagementContent() {
         searchTerm={searchTerm}
         filterStatus={filterStatus}
         showAddForm={showAddForm}
-        readOnly={isPastEvent}
+        readOnly={!canManageGuests}
         onSearchChange={setSearchTerm}
         onFilterChange={setFilterStatus}
         onOpenAddForm={() => setShowAddForm(true)}
        />
 
-      {!isPastEvent && showAddForm && (
+      {canManageGuests && showAddForm && (
        <GuestManagementAddForm
          newGuest={newGuest}
          onNameChange={(value) => setNewGuest((prev) => ({ ...prev, name: value }))}
@@ -371,7 +373,7 @@ export function  OrganizerGuestManagementContent() {
 
       <GuestManagementList
         guests={filteredGuests}
-        readOnly={isPastEvent}
+        readOnly={!canManageGuests}
         onAccept={handleAccept}
         onRefuse={handleRefuse}
       />

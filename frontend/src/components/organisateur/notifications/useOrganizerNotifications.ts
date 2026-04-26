@@ -4,13 +4,13 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { fetchOrganizerNotifications } from "./mockNotifications";
 import { type OrganizerNotification } from "./types";
 
-export function useOrganizerNotifications(userId: string | null | undefined) {
+export function useOrganizerNotifications(userId: string, eventId: string | null) {
   const [items, setItems] = useState<OrganizerNotification[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    if (!userId) {
+    if (!userId || !eventId) {
       setItems([]);
       setError(null);
       setIsLoading(false);
@@ -21,15 +21,16 @@ export function useOrganizerNotifications(userId: string | null | undefined) {
     setError(null);
 
     try {
-      const nextItems = await fetchOrganizerNotifications(userId);
+      const nextItems = await fetchOrganizerNotifications(userId, eventId);
       setItems(nextItems);
-    } catch {
+    } catch (err) {
+      console.error("Erreur notifications:", err);
       setError("Impossible de charger les notifications.");
       setItems([]);
     } finally {
       setIsLoading(false);
     }
-  }, [userId]);
+  }, [userId, eventId]);
 
   useEffect(() => {
     void load();

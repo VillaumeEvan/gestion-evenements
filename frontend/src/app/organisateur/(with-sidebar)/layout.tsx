@@ -6,7 +6,7 @@ import { useOrganizerAuth } from "@/components/organisateur/auth/OrganizerAuthSt
 import { OrganizerSidebar } from "@/components/organisateur/OrganizerSidebar";
 import { useOrganizerLayoutState } from "@/components/organisateur/OrganizerLayoutState";
 
-export default function OrganisateurWithSidebarLayout({
+export default function OrganisateurLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
@@ -19,29 +19,36 @@ export default function OrganisateurWithSidebarLayout({
 
   const isEventManager = session.role === "event_manager";
   const isChecklistRoute = pathname.startsWith("/organisateur/checklist");
+  const isProgrammeRoute = pathname.startsWith("/organisateur/programme");
 
-  const showGlobalSidebar = isEventManager;
   const compactSidebar = isChecklistRoute;
 
   useEffect(() => {
     if (isLoading) return;
 
-    if (!isEventManager && !isChecklistRoute) {
-      const search = window.location.search;
+    const search = window.location.search;
+
+    if (!isEventManager && !isChecklistRoute && !isProgrammeRoute) {
       router.replace(`/organisateur/checklist${search}`);
     }
-  }, [isLoading, isEventManager, isChecklistRoute, router]);
+  }, [isLoading, isChecklistRoute, isProgrammeRoute, isEventManager, router]);
+
+  if (isLoading) {
+    return (
+      <div className="p-6 text-sm text-gray-600">
+        Chargement de votre espace organisateur...
+      </div>
+    );
+  }
 
   return (
     <>
       <div className="flex">
-        {showGlobalSidebar && (
-          <OrganizerSidebar
-            sidebarOpen={sidebarOpen}
-            onNavigateMobile={() => setSidebarOpen(false)}
-            compact={compactSidebar}
-          />
-        )}
+        <OrganizerSidebar
+          sidebarOpen={sidebarOpen}
+          onNavigateMobile={() => setSidebarOpen(false)}
+          compact={compactSidebar}
+        />
 
         <main
           className={`flex-1 ${
@@ -54,7 +61,7 @@ export default function OrganisateurWithSidebarLayout({
         </main>
       </div>
 
-      {showGlobalSidebar && sidebarOpen && (
+      {sidebarOpen && (
         <button
           type="button"
           aria-label="Fermer le menu"

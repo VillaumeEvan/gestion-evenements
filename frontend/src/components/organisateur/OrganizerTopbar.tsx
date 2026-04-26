@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Bell, Calendar, LogOut, Menu, X } from "lucide-react";
 import {
   getRoleLabel,
@@ -19,17 +19,19 @@ export function OrganizerTopbar({
   onToggleSidebar,
 }: Readonly<OrganizerTopbarProps>) {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const eventId = searchParams.get("id");
   const {
     session: { userId, userName, role },
   } = useOrganizerAuth();
   const {
-    items,
-    unreadCount,
-    isLoading,
-    error,
-    markAllAsRead,
-    refresh,
-  } = useOrganizerNotifications(userId);
+  items,
+  unreadCount,
+  isLoading,
+  error,
+  markAllAsRead,
+  refresh,
+} = useOrganizerNotifications(userId, eventId);
 
   const handleLogout = () => {
   localStorage.removeItem("userEmail");

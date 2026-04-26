@@ -67,14 +67,23 @@ async function fetchOrganizerSession(
 
   const result = await response.json();
 
-  return {
-    userId: result.data?.userId ?? "",
-    userName: result.data?.userName ?? "Utilisateur",
-    role: result.data?.role ?? "staff",
-    accessibleChannelIds: Array.isArray(result.data?.accessibleChannelIds)
-      ? result.data.accessibleChannelIds.map(Number)
-      : [],
-  };
+  const apiRole = result.data?.role;
+
+const safeRole: OrganizerRole =
+  apiRole === "event_manager" ||
+  apiRole === "channel_chief" ||
+  apiRole === "staff"
+    ? apiRole
+    : "staff";
+
+return {
+  userId: result.data?.userId ?? "",
+  userName: result.data?.userName ?? "Utilisateur",
+  role: safeRole,
+  accessibleChannelIds: Array.isArray(result.data?.accessibleChannelIds)
+    ? result.data.accessibleChannelIds.map(Number)
+    : [],
+};
 }
 
 export function OrganizerAuthProvider({
