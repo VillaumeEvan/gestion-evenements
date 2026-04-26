@@ -401,7 +401,17 @@ export function AuthForm({ onSuccess, onClose, initialMode = 'login', className 
         <h3 className="text-2xl font-bold mb-2">Bienvenue !</h3>
         <p className="text-muted-foreground">Votre compte a été créé avec succès.</p>
       </div>
-      <button onClick={onClose} className={cn('w-full bg-primary text-primary-foreground py-3 rounded-xl cursor-pointer')}>Commencer</button>
+      <button
+        onClick={() => {
+          setAuthMode('login');
+          setRegistrationStep('details');
+          setSuccessMessage('');
+          onClose?.();
+        }}
+        className={cn('w-full bg-primary text-primary-foreground py-3 rounded-xl cursor-pointer')}
+      >
+        Se connecter
+      </button>
     </div>
   );
 
