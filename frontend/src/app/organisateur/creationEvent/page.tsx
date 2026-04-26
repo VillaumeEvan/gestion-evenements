@@ -230,7 +230,7 @@ export default function Form3Page() {
       {isSubmitting && (
         <div className="flex items-center gap-2 rounded-xl border border-cyan-100 bg-white px-4 py-3 text-sm text-cyan-700 shadow-sm">
           <Loader2 className="h-4 w-4 animate-spin" />
-          Création de l'événement en cours...
+           {"Création de l'événement en cours..."}
         </div>
       )}
 
