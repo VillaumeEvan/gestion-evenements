@@ -138,17 +138,10 @@ router.post("/", async (req, res) => {
     registration_date_start,
     registration_date_end,
     event_max_regist_number,
-    creator_email
     } = req.body;
 
         if (name == null) {
             return res.status(422).json({message:"name attribute can't be null"});
-        }
-
-        if (!creator_email) {
-           return res.status(422).json({
-           message: "creator_email est obligatoire pour lier l'événement à un responsable."
-        });
         }
 
         const query = `
@@ -164,24 +157,6 @@ router.post("/", async (req, res) => {
         const newEvent = await db.one(query, [
             name, date_start, date_end, place, description, registration_date_start, registration_date_end, event_max_regist_number
         ]);
-
-        if (creator_email) {
-    const creator = await db.oneOrNone(
-        'SELECT user_uuid FROM "user" WHERE user_email = $1',
-        [creator_email]
-    );
-
-    if (creator) {
-        await db.none(
-            `
-            INSERT INTO userevent (user_uuid, event_id, user_role)
-            VALUES ($1, $2, 'owner')
-            ON CONFLICT DO NOTHING
-            `,
-            [creator.user_uuid, newEvent.event_id]
-        );
-    }
-}
 
         res.status(201).json({
             success: true,
