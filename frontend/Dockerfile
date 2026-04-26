@@ -3,6 +3,8 @@ WORKDIR /app
 COPY package*.json ./
 RUN npm install
 COPY . .
+ARG ENABLE_LOCAL_API_PROXY=false
+ENV ENABLE_LOCAL_API_PROXY=$ENABLE_LOCAL_API_PROXY
 RUN npm run build
 
 FROM node:20-bookworm-slim
