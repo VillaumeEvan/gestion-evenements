@@ -1,7 +1,12 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useState } from "react";
-import { usePathname, useSearchParams } from "next/navigation";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useState,
+} from "react";
 
 export type OrganizerRole = "event_manager" | "channel_chief" | "staff";
 
@@ -27,16 +32,24 @@ const FALLBACK_SESSION: OrganizerAuthSession = {
 
 const OrganizerAuthContext = createContext<OrganizerAuthState | null>(null);
 
-function mapApiRole(apiRole: string | null | undefined): OrganizerRole {
-  if (apiRole === "event_manager") return "event_manager";
-  if (apiRole === "channel_chief") return "channel_chief";
-  return "staff";
+function getCurrentEventId() {
+  if (typeof window === "undefined") return null;
+
+  const params = new URLSearchParams(window.location.search);
+  return params.get("id");
 }
 
-async function fetchOrganizerSession(eventId: string | null): Promise<OrganizerAuthSession> {
-  const userEmail =
-    localStorage.getItem("userEmail") ||
-    sessionStorage.getItem("userEmail");
+function getCurrentUserEmail() {
+  if (typeof window === "undefined") return null;
+
+  return localStorage.getItem("userEmail") || sessionStorage.getItem("userEmail");
+}
+
+async function fetchOrganizerSession(
+  providedEventId?: string | null
+): Promise<OrganizerAuthSession> {
+  const eventId = providedEventId ?? getCurrentEventId();
+  const userEmail = getCurrentUserEmail();
 
   if (!userEmail) {
     return FALLBACK_SESSION;
@@ -57,7 +70,7 @@ async function fetchOrganizerSession(eventId: string | null): Promise<OrganizerA
   return {
     userId: result.data?.userId ?? "",
     userName: result.data?.userName ?? "Utilisateur",
-    role: mapApiRole(result.data?.role),
+    role: result.data?.role ?? "staff",
     accessibleChannelIds: Array.isArray(result.data?.accessibleChannelIds)
       ? result.data.accessibleChannelIds.map(Number)
       : [],
@@ -65,14 +78,12 @@ async function fetchOrganizerSession(eventId: string | null): Promise<OrganizerA
 }
 
 export function OrganizerAuthProvider({
+  eventId = null,
   children,
 }: Readonly<{
+  eventId?: string | null;
   children: React.ReactNode;
 }>) {
-  const pathname = usePathname();
-  const searchParams = useSearchParams();
-  const eventId = searchParams.get("id");
-
   const [session, setSession] = useState<OrganizerAuthSession>(FALLBACK_SESSION);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -91,7 +102,7 @@ export function OrganizerAuthProvider({
 
   useEffect(() => {
     void refreshSession();
-  }, [refreshSession, pathname]);
+  }, [refreshSession]);
 
   return (
     <OrganizerAuthContext.Provider

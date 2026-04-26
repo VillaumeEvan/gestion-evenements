@@ -79,8 +79,8 @@ function OrganizerChecklistContent() {
   const { sidebarOpen } = useOrganizerLayoutState();
   const {
     session: { userId, role, accessibleChannelIds },
-    refreshSession,
-  } = useOrganizerAuth();
+    isLoading: authLoading,
+   } = useOrganizerAuth();
 
   const [eventData, setEventData] = useState<EventApiData | null>(null);
   const [channelRows, setChannelRows] = useState<ChannelApiData[]>([]);
@@ -113,10 +113,6 @@ function OrganizerChecklistContent() {
     channelId: 0,
     taskBudget: 0,
   });
-
-  useEffect(() => {
-    void refreshSession();
-  }, [eventId, refreshSession]);
 
   const canManageAllChannels = role === "event_manager";
 
@@ -592,13 +588,13 @@ function OrganizerChecklistContent() {
     }
   };
 
-  if (loading) {
-    return (
-      <div className="rounded-xl border border-cyan-100 bg-white p-6 text-sm text-gray-700 shadow-sm">
-        Chargement du checklist...
-      </div>
-    );
-  }
+  if (loading || authLoading) {
+  return (
+    <div className="rounded-xl border border-cyan-100 bg-white p-6 text-sm text-gray-700 shadow-sm">
+      Chargement du checklist...
+    </div>
+  );
+}
 
   if (pageError) {
     return (
@@ -617,79 +613,77 @@ function OrganizerChecklistContent() {
       }
     >
       {showChannelListAside && (
-        <aside
-          className={`fixed left-16 top-[73px] z-30 h-[calc(100vh-73px)] overflow-y-auto border-r border-cyan-100 bg-white transition-all duration-300 xl:sticky xl:left-0 xl:top-0 xl:h-[calc(100vh-73px)] xl:shrink-0 ${
-            sidebarOpen
-              ? "block w-72 translate-x-0 xl:w-72"
-              : "hidden -translate-x-full xl:block xl:w-0 xl:border-r-0"
-          }`}
+  <aside
+    className={`fixed left-16 top-[73px] z-30 h-[calc(100vh-73px)] w-72 overflow-y-auto border-r border-cyan-100 bg-white transition-all duration-300 xl:sticky xl:left-0 xl:top-0 xl:h-[calc(100vh-73px)] xl:w-72 xl:shrink-0 ${
+      sidebarOpen
+        ? "block translate-x-0"
+        : "hidden -translate-x-full xl:block xl:translate-x-0"
+    }`}
+  >
+    <div className="flex items-center justify-between px-4 py-4">
+      <p className="text-sm font-semibold text-gray-900">Channels</p>
+
+      {canManageChannelSettings && (
+        <button
+          type="button"
+          onClick={() => setShowChannelForm((prev) => !prev)}
+          className="rounded-md bg-cyan-500 px-3 py-1.5 text-sm font-medium text-white hover:bg-cyan-600"
         >
-          <div className="flex items-center justify-between px-4 py-4">
-            <p className="text-sm font-semibold text-gray-900">Channels</p>
-
-            {canManageChannelSettings && (
-              <button
-                type="button"
-                onClick={() => setShowChannelForm((prev) => !prev)}
-                className="rounded-md bg-cyan-500 px-3 py-1.5 text-sm font-medium text-white hover:bg-cyan-600"
-              >
-                {showChannelForm ? "Fermer" : "Ajouter"}
-              </button>
-            )}
-          </div>
-
-          {canManageChannelSettings && showChannelForm && (
-            <form onSubmit={handleCreateChannel} className="space-y-2 px-4 pb-4">
-              <input
-                type="text"
-                value={newChannelName}
-                onChange={(e) => setNewChannelName(e.target.value)}
-                placeholder="Nom du channel"
-                className="w-full rounded-md border border-gray-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-500"
-              />
-
-              <button
-                type="submit"
-                className="w-full rounded-md bg-cyan-500 px-3 py-2 text-sm font-medium text-white hover:bg-cyan-600"
-              >
-                Créer le channel
-              </button>
-            </form>
-          )}
-
-          <nav className="space-y-1 px-2 pb-3">
-            {accessibleChannelRows.map((channel) => {
-              const channelId = Number(channel.channel_id);
-              const active = channelId === Number(selectedChannel?.channel_id);
-              const count = active ? taskRows.length : 0;
-
-              return (
-                <button
-                  key={channel.channel_id}
-                  type="button"
-                  onClick={() => {
-                    setSelectedChannelId(channelId);
-                    setShowAddForm(false);
-                    clearActionMessages();
-                  }}
-                  className={`flex w-full items-center justify-between rounded-lg px-3 py-3 text-left transition-all ${
-                    active
-                      ? "bg-gradient-to-r from-cyan-50 to-blue-50 text-cyan-700"
-                      : "text-gray-600 hover:bg-cyan-50/50"
-                  }`}
-                >
-                  <span className="text-sm font-medium">
-                    {channel.channel_name}
-                  </span>
-                  <span className="rounded-full bg-white px-2 py-0.5 text-xs text-gray-500">
-                    {count}
-                  </span>
-                </button>
-              );
-            })}
-          </nav>
-        </aside>
+          {showChannelForm ? "Fermer" : "Ajouter"}
+        </button>
       )}
+    </div>
+
+    {canManageChannelSettings && showChannelForm && (
+      <form onSubmit={handleCreateChannel} className="space-y-2 px-4 pb-4">
+        <input
+          type="text"
+          value={newChannelName}
+          onChange={(e) => setNewChannelName(e.target.value)}
+          placeholder="Nom du channel"
+          className="w-full rounded-md border border-gray-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-500"
+        />
+
+        <button
+          type="submit"
+          className="w-full rounded-md bg-cyan-500 px-3 py-2 text-sm font-medium text-white hover:bg-cyan-600"
+        >
+          Créer le channel
+        </button>
+      </form>
+    )}
+
+    <nav className="space-y-1 px-2 pb-3">
+      {accessibleChannelRows.map((channel) => {
+        const channelId = Number(channel.channel_id);
+        const active = channelId === Number(selectedChannel?.channel_id);
+        const count = active ? taskRows.length : 0;
+
+        return (
+          <button
+            key={channel.channel_id}
+            type="button"
+            onClick={() => {
+              setSelectedChannelId(channelId);
+              setShowAddForm(false);
+              clearActionMessages();
+            }}
+            className={`flex w-full items-center justify-between rounded-lg px-3 py-3 text-left transition-all ${
+              active
+                ? "bg-gradient-to-r from-cyan-50 to-blue-50 text-cyan-700"
+                : "text-gray-600 hover:bg-cyan-50/50"
+            }`}
+          >
+            <span className="text-sm font-medium">{channel.channel_name}</span>
+            <span className="rounded-full bg-white px-2 py-0.5 text-xs text-gray-500">
+              {count}
+            </span>
+          </button>
+        );
+      })}
+    </nav>
+  </aside>
+)}
 
       <div className="w-full p-4 sm:p-6 lg:p-8">
         <div className="mx-auto max-w-7xl space-y-6">

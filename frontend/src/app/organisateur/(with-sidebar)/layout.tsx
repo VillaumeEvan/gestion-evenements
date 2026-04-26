@@ -6,7 +6,7 @@ import { useOrganizerAuth } from "@/components/organisateur/auth/OrganizerAuthSt
 import { OrganizerSidebar } from "@/components/organisateur/OrganizerSidebar";
 import { useOrganizerLayoutState } from "@/components/organisateur/OrganizerLayoutState";
 
-export default function OrganisateurLayout({
+export default function OrganisateurWithSidebarLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
@@ -31,14 +31,6 @@ export default function OrganisateurLayout({
       router.replace(`/organisateur/checklist${search}`);
     }
   }, [isLoading, isEventManager, isChecklistRoute, router]);
-
-  if (isLoading) {
-    return (
-      <div className="min-h-[calc(100vh-73px)] bg-cyan-50 p-6 text-sm text-gray-600">
-        Chargement de votre espace organisateur...
-      </div>
-    );
-  }
 
   return (
     <>
