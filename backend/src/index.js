@@ -3,22 +3,32 @@ import cookieParser from "cookie-parser";
 import dotenv from "dotenv";
 import db from "./db.js";
 import swaggerUi from "swagger-ui-express";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 
 import authRoutes from "./routes/auth.js";
 import userRoutes from "./routes/user.js";
 import channelRoutes from "./routes/channel.js";
 import projectRoutes from "./routes/project.js";
-import taskRoutes from "./routes/tasks.js"
-import roleRequestRoutes from "./routes/roleRequests.js"
-import roleRoutes from "./routes/role.js"
+import taskRoutes from "./routes/tasks.js";
+import roleRequestRoutes from "./routes/roleRequests.js";
+import roleRoutes from "./routes/role.js";
 import activityRoutes from "./routes/activity.js";
-import guestRegistrationRoutes from "./routes/guestRegistration.js"
+import guestRegistrationRoutes from "./routes/guestRegistration.js";
 import organizerSessionRoutes from "./routes/organizerSession.js";
-import swaggerDocument from './swagger-output.json' with { type: 'json' }; 
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+const swaggerDocument = JSON.parse(
+  fs.readFileSync(path.join(__dirname, "swagger-output.json"), "utf8")
+);
 
 
 dotenv.config();
 const app = express();
+app.disable("x-powered-by");
 
 // CORS middleware
 app.use((req, res, next) => {
