@@ -85,7 +85,7 @@ export default function EventDetailsPage() {
           registeredCount: count,
         });
 
-      } catch (err: any) {
+      } catch (err: unknown) {
         console.error("Erreur d'intégration détaillée:", err);
         setError(err.message);
       } finally {
