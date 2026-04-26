@@ -59,8 +59,8 @@ router.post("/", async (req, res) => {
     try {
         const { name, date_start, date_end, place, description, registration_date_start, registration_date_end, event_max_regist_number  } = req.body;
 
-        if (name == null) {
-            return res.status(422).json({message:"name attribute can't be null"});
+        if (name == null || name == "")  {
+            return res.status(422).json({message:"Name attribute can't be null"});
         }
 
         const query = `
@@ -93,6 +93,7 @@ router.post("/", async (req, res) => {
 router.put("/:eventId", async (req, res) => {
     /**
      * Do not check the coherence of the dates with one another
+     * Do not take in account the user who created the event...
      */
     try {
         const { eventId } = req.params;
@@ -105,11 +106,10 @@ router.put("/:eventId", async (req, res) => {
         for (let date of [date_start, date_end, registration_date_start, registration_date_end]) {
             console.log("date is " + date);
             if (date != null && new Date(date) < new Date()) {
-                res.status(422).json({details:`Date ${date} is inferior to current date.`})
+                return res.status(422).json({details:`Date ${date} is inferior to current date.`})
             }
         }
-        
-           
+                   
         const query = `
             UPDATE event 
             SET 
@@ -154,6 +154,10 @@ router.post("/:eventId/member", async (req, res) => {
     try {
         const { userUuid, role } = req.body; 
         const { eventId } = req.params;
+
+        if (userUuid == null || role == null) {
+            return res.status(422).json({message : "Les attributs userUuid et role ne peuvent pas être nuls."})
+        }
 
         const event = await db.oneOrNone('SELECT * FROM event WHERE event_id = $1', [eventId]);
         if (!event) {

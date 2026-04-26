@@ -70,12 +70,12 @@ router.get("/:userId/event", async (req, res) => {
 });
 
 // RECUPERER LES DETAIL D'UN UTILISATEURS
-router.post("/:userId", async (req, res) => {
+router.get("/:userId", async (req, res) => {
     try{
         const id = req.params.userId;
         const user = await db.oneOrNone('SELECT user_uuid, user_name, is_admin, user_created_at FROM "user" WHERE user_uuid = $1', [id]);
         if (!user) { 
-            return res.status(400).json({ message: "Utilisateur non trouvé." }); 
+            return res.status(404).json({ message: "Utilisateur non trouvé." }); 
         }
         return res.json({ message: "Utilisateur trouvé.", user: user });
     }catch (error) {
@@ -84,6 +84,21 @@ router.post("/:userId", async (req, res) => {
     }
 });
 
+
+router.delete("/:userId", async(req, res) => {
+    try{
+        const id = req.params.userId;
+        const user = await db.oneOrNone('SELECT user_uuid FROM "user" WHERE user_uuid = $1', [id]);
+        if (!user) { 
+            return res.status(404).json({ message: "Utilisateur non trouvé." }); 
+        }
+        db.none('DELETE FROM "user" WHERE user_uuid = $1', [id]);        
+        return res.status(204).json({ message: "Utilisateur supprimé." });
+    }catch (error) {
+        console.error(error);
+        res.status(500).json({ message: "Erreur" });
+    }
+});
 
 
 export default router;
