@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Bell, Calendar, LogOut, Menu, X } from "lucide-react";
+import { buildBackendUrl } from "@/lib/backend";
 import {
   getRoleLabel,
   useOrganizerAuth,
@@ -33,18 +34,27 @@ export function OrganizerTopbar({
   refresh,
 } = useOrganizerNotifications(userId, eventId);
 
-  const handleLogout = () => {
-  localStorage.removeItem("userEmail");
-  sessionStorage.removeItem("userEmail");
+  const handleLogout = async () => {
+    try {
+      await fetch(buildBackendUrl("/api/auth/logout"), {
+        method: "POST",
+        credentials: "include",
+      });
+    } catch {
+      // Continue local logout even if backend is temporarily unreachable.
+    } finally {
+      localStorage.removeItem("userEmail");
+      sessionStorage.removeItem("userEmail");
 
-  localStorage.removeItem("authToken");
-  localStorage.removeItem("organizerSession");
-  sessionStorage.removeItem("authToken");
-  sessionStorage.removeItem("organizerSession");
+      localStorage.removeItem("authToken");
+      localStorage.removeItem("organizerSession");
+      sessionStorage.removeItem("authToken");
+      sessionStorage.removeItem("organizerSession");
 
-  router.push("/");
-  router.refresh();
-};
+      router.push("/");
+      router.refresh();
+    }
+  };
 
   return (
     <header className="sticky top-0 z-40 border-b border-cyan-100 bg-white">

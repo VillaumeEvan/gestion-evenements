@@ -14,6 +14,7 @@ import {
   KeyRound,
   Loader2,
 } from 'lucide-react';
+import { buildBackendUrl } from '@/lib/backend';
 
 // Types
 type AuthMode = 'login' | 'signup' | 'reset';
@@ -231,34 +232,78 @@ export function AuthForm({ onSuccess, onClose, initialMode = 'login', className 
   }, [authMode, registrationStep, formData, validateField]);
 
   const handleLoginSubmit = async () => {
-    await new Promise((r) => setTimeout(r, 700));
-    setSuccessMessage("Connexion réussie");
+    const res = await fetch(buildBackendUrl('/api/auth/login'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({
+        email: formData.email,
+        password: formData.password,
+      }),
+    });
+
+    const payload = await res.json().catch(() => ({}));
+
+    if (!res.ok) {
+      throw new Error(
+        typeof payload?.message === 'string'
+          ? payload.message
+          : 'Erreur de connexion.'
+      );
+    }
+
+    localStorage.setItem('userEmail', formData.email);
+    sessionStorage.setItem('userEmail', formData.email);
+
+    setSuccessMessage('Connexion réussie');
     onSuccess?.({ email: formData.email });
   };
 
   const handleSignupDetailsSubmit = async () => {
-    const res = await fetch('/api/auth/send-otp', {
+    const res = await fetch(buildBackendUrl('/api/auth/register'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: formData.email }),
+      credentials: 'include',
+      body: JSON.stringify({
+        email: formData.email,
+        password: formData.password,
+        name: formData.name,
+      }),
     });
-    if (!res.ok) throw new Error("Erreur lors de l'envoi du code");
-    setRegistrationStep('verification');
-    setSuccessMessage("Compte créé ! Veuillez vérifier votre e-mail.");
-  };
 
-  const handleSignupVerificationSubmit = async () => {
-    const res = await fetch('/api/auth/verify-otp', {
+    const payload = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(
+        typeof payload?.message === 'string'
+          ? payload.message
+          : 'Erreur lors de la création du compte.'
+      );
+    }
+
+    const loginRes = await fetch(buildBackendUrl('/api/auth/login'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: formData.email, code: formData.verificationCode }),
+      credentials: 'include',
+      body: JSON.stringify({
+        email: formData.email,
+        password: formData.password,
+      }),
     });
-    if (!res.ok) {
-      setErrors({ verificationCode: "Code invalide ou expiré" });
-      return;
+
+    const loginPayload = await loginRes.json().catch(() => ({}));
+    if (!loginRes.ok) {
+      throw new Error(
+        typeof loginPayload?.message === 'string'
+          ? loginPayload.message
+          : 'Compte créé mais connexion automatique impossible.'
+      );
     }
+
+    localStorage.setItem('userEmail', formData.email);
+    sessionStorage.setItem('userEmail', formData.email);
+
     setRegistrationStep('complete');
-    setSuccessMessage("E-mail vérifié avec succès !");
+    setSuccessMessage('Compte créé avec succès !');
     onSuccess?.({ email: formData.email, name: formData.name });
   };
 
@@ -278,8 +323,6 @@ export function AuthForm({ onSuccess, onClose, initialMode = 'login', className 
         await handleLoginSubmit();
       } else if (authMode === 'signup' && registrationStep === 'details') {
         await handleSignupDetailsSubmit();
-      } else if (authMode === 'signup' && registrationStep === 'verification') {
-        await handleSignupVerificationSubmit();
       } else if (authMode === 'reset') {
         await handleResetSubmit();
       }
@@ -401,7 +444,19 @@ export function AuthForm({ onSuccess, onClose, initialMode = 'login', className 
         <h3 className="text-2xl font-bold mb-2">Bienvenue !</h3>
         <p className="text-muted-foreground">Votre compte a été créé avec succès.</p>
       </div>
-      <button onClick={onClose} className={cn('w-full bg-primary text-primary-foreground py-3 rounded-xl cursor-pointer')}>Commencer</button>
+      <button
+        onClick={() => {
+          if (onClose) {
+            onClose();
+            return;
+          }
+          setAuthMode('login');
+          setRegistrationStep('details');
+        }}
+        className={cn('w-full bg-primary text-primary-foreground py-3 rounded-xl cursor-pointer')}
+      >
+        Commencer
+      </button>
     </div>
   );
 
