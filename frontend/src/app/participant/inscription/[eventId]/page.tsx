@@ -1,18 +1,18 @@
 'use client';
 
 import { useState, useRef } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useParams } from 'next/navigation';
 import { X, Upload } from 'lucide-react';
 import Header from '@/components/Participant/Header';
 import Button from '@/components/Participant/Button';
 
 
 interface FormData {
-  guest_email: string;       
-  guest_name: string;        
-  guest_surname: string;     
-  registration_message: string;   
-  registration_doc: File | null;  
+  guest_email: string;
+  guest_name: string;
+  guest_surname: string;
+  registration_message: string;
+  registration_doc: File | null;
 }
 
 interface FormErrors {
@@ -24,6 +24,8 @@ interface FormErrors {
 
 export default function InscriptionPage() {
   const router = useRouter();
+  const params = useParams();
+  const eventId = params?.eventId as string; 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [formData, setFormData] = useState<FormData>({
@@ -36,6 +38,7 @@ export default function InscriptionPage() {
   const [errors, setErrors] = useState<FormErrors>({});
   const [isLoading, setIsLoading] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
   function validate(): boolean {
     const newErrors: FormErrors = {};
@@ -54,7 +57,10 @@ export default function InscriptionPage() {
 
   function handleFile(file: File | null) {
     if (!file) return;
-    if (file.size > 5 * 1024 * 1024) { setErrors(p => ({ ...p, registration_doc: 'Fichier trop volumineux (max 5MB)' })); return; }
+    if (file.size > 5 * 1024 * 1024) {
+      setErrors(p => ({ ...p, registration_doc: 'Fichier trop volumineux (max 5MB)' }));
+      return;
+    }
     setFormData(p => ({ ...p, registration_doc: file }));
     setErrors(p => ({ ...p, registration_doc: undefined }));
   }
@@ -62,9 +68,77 @@ export default function InscriptionPage() {
   async function handleSubmit() {
     if (!validate()) return;
     setIsLoading(true);
+    setSubmitError(null);
+
     try {
-      await new Promise(r => setTimeout(r, 800));
-      router.push('/participant/inscription_success');
+      const guestRes = await fetch('/api/guest/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          guest_email: formData.guest_email,
+          guest_name: formData.guest_name,
+          guest_surname: formData.guest_surname,
+        }),
+      });
+
+      let guest_uuid: string;
+
+      if (guestRes.status === 201) {
+        const guestData = await guestRes.json();
+        guest_uuid = guestData.data.guest_uuid;
+      } else if (guestRes.status === 400) {
+        // Le guest existe déjà — on le retrouve via son email
+        const searchRes = await fetch(`/api/guest/email/${encodeURIComponent(formData.guest_email)}`);
+        if (!searchRes.ok) {
+          const err = await searchRes.json().catch(() => ({}));
+          throw new Error(err.details || 'Impossible de récupérer le guest existant.');
+        }
+        const searchData = await searchRes.json();
+        guest_uuid = searchData.data.guest_uuid;
+      } else {
+        const err = await guestRes.json().catch(() => ({}));
+        throw new Error(err.details || 'Erreur lors de la création du guest.');
+      }
+
+      // Étape 2 : uploader le fichier si présent (adapte l'endpoint à ton backend)
+      let registration_doc_path: string | null = null;
+      if (formData.registration_doc) {
+        const fileForm = new FormData();
+        fileForm.append('file', formData.registration_doc);
+        const uploadRes = await fetch('/api/upload', {
+          method: 'POST',
+          body: fileForm,
+        });
+        if (!uploadRes.ok) {
+          const err = await uploadRes.json().catch(() => ({}));
+          throw new Error(err.details || "Erreur lors de l'upload du fichier.");
+        }
+        const uploadData = await uploadRes.json();
+        registration_doc_path = uploadData.path ?? uploadData.url ?? null;
+      }
+
+      // Étape 3 : créer la registration
+      const regRes = await fetch(`/api/event/${eventId}/registration/${guest_uuid}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          registration_message: formData.registration_message || null,
+          registration_doc_path: registration_doc_path,
+        }),
+      });
+
+      if (!regRes.ok) {
+        const err = await regRes.json().catch(() => ({}));
+        throw new Error(err.details || "Erreur lors de l'inscription.");
+      }
+
+      const params = new URLSearchParams({
+        name: formData.guest_name,
+        surname: formData.guest_surname,
+      });
+      router.push(`/participant/inscription_success?${params.toString()}`);
+    } catch (err: unknown) {
+      setSubmitError(err instanceof Error ? err.message : 'Une erreur inattendue est survenue.');
     } finally {
       setIsLoading(false);
     }
@@ -89,6 +163,12 @@ export default function InscriptionPage() {
 
           <div className="px-6 py-5 flex flex-col gap-4">
             <h2 className="text-lg font-extrabold text-gray-900">Formulaire d&apos;inscription</h2>
+
+            {submitError && (
+              <div className="px-3 py-2 bg-red-50 border border-red-200 rounded-lg text-xs text-red-600">
+                {submitError}
+              </div>
+            )}
 
             <div className="flex flex-col gap-1">
               <label className="text-[10px] font-semibold text-gray-500 uppercase tracking-wide">Email</label>

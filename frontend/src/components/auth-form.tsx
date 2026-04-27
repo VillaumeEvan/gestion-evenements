@@ -446,16 +446,14 @@ export function AuthForm({ onSuccess, onClose, initialMode = 'login', className 
       </div>
       <button
         onClick={() => {
-          if (onClose) {
-            onClose();
-            return;
-          }
           setAuthMode('login');
           setRegistrationStep('details');
+          setSuccessMessage('');
+          onClose?.();
         }}
         className={cn('w-full bg-primary text-primary-foreground py-3 rounded-xl cursor-pointer')}
-      >
-        Commencer
+        >
+        Se connecter
       </button>
     </div>
   );

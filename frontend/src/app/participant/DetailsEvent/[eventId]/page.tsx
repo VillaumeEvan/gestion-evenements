@@ -1,9 +1,10 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
+import { useRouter, useParams } from 'next/navigation';
 import { Calendar, Clock, MapPin, Users, ArrowLeft } from 'lucide-react';
 import Header from '@/components/Participant/Header';
 import SidebarInscription from '@/components/Participant/SidebarInscription';
+import { useState, useEffect } from 'react';
 
 // ─── Types alignés sur le schéma BD ──────────────────────────────────────────
 
@@ -14,35 +15,23 @@ interface Event {
   event_date_start: string;
   event_date_end: string;
   event_place: string;
-  event_max_regist_number: number;   
+  event_max_regist_number: number;
   registration_date_start: string;
   registration_date_end: string;
-  registeredCount: number;           
+  registeredCount: number;
 }
 
 function getEventStatus(event: Event): 'open' | 'closed' | 'full' {
   const now = new Date();
   const registrationEnd = new Date(event.registration_date_end);
+  const registrationStart = new Date(event.registration_date_start);
   const isFull = event.event_max_regist_number !== -1 &&
                  event.registeredCount >= event.event_max_regist_number;
   if (isFull) return 'full';
   if (now > registrationEnd) return 'closed';
+  if (now < registrationStart) return 'closed';
   return 'open';
 }
-
-
-const MOCK_EVENT: Event = {
-  event_id: 1,
-  event_name: "Conférence IA & Société",
-  event_description: "Une description détaillée de l'événement, le thème, les objectifs, le public concerné ainsi que les activités prévues et les intervenants. Cette conférence réunira des experts de renom pour explorer l'impact grandissant de l'intelligence artificielle sur notre quotidien, nos métiers et nos sociétés.",
-  event_date_start: '2026-03-23',
-  event_date_end: '2026-03-24',
-  event_place: 'Blablabala, Lyon',
-  event_max_regist_number: 100,
-  registration_date_start: '2026-02-01',
-  registration_date_end: '2026-03-30',
-  registeredCount: 65,
-};
 
 function formatDate(dateStr: string): string {
   return new Date(dateStr).toLocaleDateString('fr-FR', {
@@ -52,7 +41,74 @@ function formatDate(dateStr: string): string {
 
 export default function EventDetailsPage() {
   const router = useRouter();
-  const event = MOCK_EVENT;
+  const params = useParams();
+  const eventId = Array.isArray(params?.eventId)
+    ? params.eventId[0]
+    : params.eventId;
+
+  const [event, setEvent] = useState<Event | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    async function fetchEventData() {
+      try {
+        setLoading(true);
+        setError(null);
+
+        const eventRes = await fetch(`/api/project/${eventId}`);
+        const rawData = await eventRes.json();
+
+        console.log("Réponse brute du serveur (Project):", rawData);
+
+        if (!eventRes.ok) {
+          throw new Error(rawData?.message || rawData?.details || "Erreur API événement");
+        }
+
+        const eventInfo = rawData.data ?? rawData;
+
+        if (!eventInfo || Object.keys(eventInfo).length === 0) {
+          throw new Error("L'événement n'existe pas dans la base de données.");
+        }
+
+        // 2. Récupération du nombre d'inscriptions
+        const regRes = await fetch(`/api/event/${eventId}/registration`);
+        let count = 0;
+        if (regRes.ok) {
+          const regJson = await regRes.json();
+          count = regJson.data ? regJson.data.length : 0;
+        }
+
+        // 3. Mise à jour de l'état avec fusion
+        setEvent({
+          ...eventInfo,
+          registeredCount: count,
+        });
+
+      } catch (err: unknown) {
+        const message = err instanceof Error ? err.message : 'Erreur';
+        setError(message);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    if (eventId) fetchEventData();
+  }, [eventId]);
+
+
+
+  if (error) return (
+    <div className="min-h-screen flex items-center justify-center bg-[#EDFBFF]">
+      <p className="text-red-500 font-bold">Erreur : {error}</p>
+    </div>
+  );
+
+  if (!event) return (
+    <div className="min-h-screen flex items-center justify-center bg-[#EDFBFF]">
+      <p className="text-red-500 font-bold">Événement introuvable</p>
+    </div>
+  );
 
   const status = getEventStatus(event);
   const pct = event.event_max_regist_number === -1 ? 0

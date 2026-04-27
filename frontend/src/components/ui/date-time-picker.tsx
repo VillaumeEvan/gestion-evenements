@@ -14,7 +14,7 @@ interface DateTimePickerProps {
   onChange?: (date: Date | undefined) => void
 }
 
-export default function DateTimePicker({ value, onChange }: DateTimePickerProps) {
+export default function DateTimePicker({ value, onChange }: Readonly<DateTimePickerProps>) {
   const [date, setDate] = React.useState<Date | undefined>(value)
   const [hour, setHour] = React.useState<string>(() => {
     if (value) {
@@ -42,10 +42,10 @@ export default function DateTimePicker({ value, onChange }: DateTimePickerProps)
   const selectedDateTime = React.useMemo(() => {
     if (!date) return null
     const d = new Date(date)
-    let h = parseInt(hour)
+    let h = Number.parseInt(hour, 10)
     if (ampm === "PM" && h < 12) h += 12
     if (ampm === "AM" && h === 12) h = 0
-    d.setHours(h, parseInt(minute), 0, 0)
+    d.setHours(h, Number.parseInt(minute, 10), 0, 0)
     return d
   }, [date, hour, minute, ampm])
 
@@ -61,14 +61,14 @@ export default function DateTimePicker({ value, onChange }: DateTimePickerProps)
         <PopoverTrigger asChild>
           <Button
             variant="outline"
-            className={cn("w-[250px] justify-start text-left font-normal", !date && "text-muted-foreground")}
+            className={cn("w-62.5 justify-start text-left font-normal", !date && "text-muted-foreground")}
           >
             <CalendarIcon className="mr-2 h-4 w-4" />
             {date ? format(date, "PPP") : <span>Pick a date</span>}
           </Button>
         </PopoverTrigger>
         <PopoverContent className="p-0 w-fit">
-          <Calendar mode="single" selected={date} onSelect={setDate} initialFocus />
+          <Calendar mode="single" selected={date} onSelect={setDate} />
         </PopoverContent>
       </Popover>
 
@@ -76,7 +76,7 @@ export default function DateTimePicker({ value, onChange }: DateTimePickerProps)
       <div className="flex items-center gap-2">
         <Clock className="h-4 w-4 text-muted-foreground" />
         <Select value={hour} onValueChange={setHour}>
-          <SelectTrigger className="w-[62px]">
+          <SelectTrigger className="w-15.5">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -94,7 +94,7 @@ export default function DateTimePicker({ value, onChange }: DateTimePickerProps)
         <span>:</span>
 
         <Select value={minute} onValueChange={setMinute}>
-          <SelectTrigger className="w-[70px]">
+          <SelectTrigger className="w-17.5">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -107,7 +107,7 @@ export default function DateTimePicker({ value, onChange }: DateTimePickerProps)
         </Select>
 
         <Select value={ampm} onValueChange={setAmpm}>
-          <SelectTrigger className="w-[70px]">
+          <SelectTrigger className="w-17.5">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
