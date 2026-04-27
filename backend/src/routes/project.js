@@ -150,7 +150,7 @@ router.post("/", async (req, res) => {
                 event_place, event_description, is_cancelled, is_published,
                 registration_date_start, registration_date_end, event_max_regist_number
             )
-            VALUES ($1, $2, $3, $4, $5, false, false, $6, $7, $8)
+            VALUES ($1, $2, $3, $4, $5, false, true, $6, $7, $8)
             RETURNING *
         `;
 
