@@ -31,8 +31,8 @@ describe('buildBackendUrl', () => {
     })
 
     it('uses BACKEND_URL env var when set', () => {
-      process.env.BACKEND_URL = 'http://myserver:9000'
-      expect(buildBackendUrl('/api/test')).toBe('http://myserver:9000/api/test')
+      process.env.BACKEND_URL = 'https://myserver:9000'
+      expect(buildBackendUrl('/api/test')).toBe('https://myserver:9000/api/test')
     })
 
     it('prepends slash to path without one', () => {
