@@ -10,6 +10,12 @@ const SECRET_KEY = process.env.JWT_SECRET || "1234";
 router.post("/register", async (req, res) => {
     try {
             const { email, password, name } = req.body;
+
+            if (email == null || password == null || name == null
+              || email == "" || password == "" || name == "") {
+              return res.status(422).json({message:"Les attributs email, password et name ne peuvent pas être nuls."})
+            }
+
             const user = await db.oneOrNone('SELECT * FROM "user" WHERE user_email = $1', [email]);
             
             if (user) {
@@ -24,7 +30,13 @@ router.post("/register", async (req, res) => {
               [user_uuid, email, hashedPassword, name]
             );
             
-            res.json({ message: "Utilisateur créé !" });
+            res.status(201).json({ 
+                            message: "Utilisateur créé !",
+                            data: {
+                                user_uuid: user_uuid
+                            }
+                        });
+
           }catch (error) {
             console.error(error);
             res.status(500).json({ message: "Erreur : ", details: error.message });

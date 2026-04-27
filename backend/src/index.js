@@ -2,12 +2,17 @@ import express from "express";
 import cookieParser from "cookie-parser";
 import dotenv from "dotenv";
 import db from "./db.js";
+import swaggerUi from "swagger-ui-express";
 
 import authRoutes from "./routes/auth.js";
 import userRoutes from "./routes/user.js";
 import channelRoutes from "./routes/channel.js";
 import projectRoutes from "./routes/project.js";
-
+import taskRoutes from "./routes/tasks.js"
+import roleRequestRoutes from "./routes/roleRequests.js"
+import roleRoutes from "./routes/role.js"
+import guestRegistrationRoutes from "./routes/guestRegistration.js"
+import swaggerDocument from './swagger-output.json' with { type: 'json' }; 
 
 
 dotenv.config();
@@ -33,7 +38,12 @@ app.use("/api/auth", authRoutes);
 app.use("/api/user", userRoutes);
 app.use("/api/channel", channelRoutes);
 app.use("/api/project", projectRoutes);
-
+app.use("/", taskRoutes);
+app.use("/", roleRequestRoutes);
+app.use("/", roleRoutes);
+app.use("/", guestRegistrationRoutes);
+// Serve Swagger UI for documentation
+app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerDocument));
 
 
 app.get("/api/test-db", async (req, res) => {
@@ -49,6 +59,9 @@ app.get("/api/test-db", async (req, res) => {
 app.get("/health", (req, res) => {
   res.json({ ok: true, service: "backend", time: new Date().toISOString() });
 });
+
+
+
 
 const port = Number(process.env.PORT || 8081); 
 const host = process.env.HOST || "0.0.0.0";
