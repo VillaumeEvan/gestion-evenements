@@ -1,25 +1,42 @@
 import { NextRequest, NextResponse } from "next/server";
+import { randomInt } from "crypto";
 import { transporter } from "@/lib/mailer";
 import { saveOtp } from "@/lib/otp-store";
 
 function generateOtp(): string {
-  return Math.floor(100000 + Math.random() * 900000).toString();
+  return randomInt(100000, 1000000).toString();
+}
+
+function isValidEmail(email: unknown): email is string {
+  if (typeof email !== "string") return false;
+
+  const trimmedEmail = email.trim();
+
+  if (trimmedEmail.length < 3 || trimmedEmail.length > 254) return false;
+  if (trimmedEmail.includes(" ")) return false;
+
+  const atIndex = trimmedEmail.indexOf("@");
+  const lastDotIndex = trimmedEmail.lastIndexOf(".");
+
+  return atIndex > 0 && lastDotIndex > atIndex + 1 && lastDotIndex < trimmedEmail.length - 1;
 }
 
 export async function POST(req: NextRequest) {
   try {
     const { email } = await req.json();
 
-    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    if (!isValidEmail(email)) {
       return NextResponse.json({ error: "Email invalide" }, { status: 400 });
     }
 
+    const normalizedEmail = email.trim().toLowerCase();
     const code = generateOtp();
-    saveOtp(email, code);
+
+    saveOtp(normalizedEmail, code);
 
     await transporter.sendMail({
       from: `"no-reply-EventFlow@mif10.fr" <${process.env.GMAIL_USER}>`,
-      to: email,
+      to: normalizedEmail,
       subject: "Votre code de vérification",
       html: `
         <div style="font-family: sans-serif; max-width: 400px; margin: auto; padding: 24px;">

@@ -25,10 +25,33 @@ interface MultiStepFormProps {
   eventId?: string
 }
 
+function isDigit(char: string): boolean {
+  return char >= "0" && char <= "9"
+}
+
+function keepOnlyDigits(value: string): string {
+  return [...value].filter(isDigit).join("")
+}
+
+function isValidEmail(email: string): boolean {
+  const trimmedEmail = email.trim()
+
+  if (trimmedEmail.length < 3 || trimmedEmail.length > 254) return false
+  if (trimmedEmail.includes(" ")) return false
+
+  const atIndex = trimmedEmail.indexOf("@")
+  const lastDotIndex = trimmedEmail.lastIndexOf(".")
+
+  return (
+    atIndex > 0 &&
+    lastDotIndex > atIndex + 1 &&
+    lastDotIndex < trimmedEmail.length - 1
+  )
+}
+
 const validateEmail = (email: string): string => {
   if (!email?.trim()) return "L'adresse e-mail est requise"
-  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-  if (!emailRegex.test(email)) return "Veuillez saisir une adresse e-mail valide"
+  if (!isValidEmail(email)) return "Veuillez saisir une adresse e-mail valide"
   return ""
 }
 
@@ -351,7 +374,7 @@ export function MultiStepForm({ onComplete, eventId }: Readonly<MultiStepFormPro
                 type="text"
                 placeholder="Enter 6-digit code"
                 value={formData.otp || ""}
-                onChange={(e) => handleInputChange("otp", e.target.value.replaceAll(/\D/g, "").slice(0, 6))}
+                onChange={(e) => handleInputChange("otp", keepOnlyDigits(e.target.value).slice(0, 6))}
                 maxLength={6}
                 autoFocus
                 className="h-14 text-base text-center tracking-widest font-mono transition-all duration-500 border-border/50 focus:border-foreground/20 bg-background/50 backdrop-blur"

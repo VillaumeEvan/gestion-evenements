@@ -333,28 +333,46 @@ function toHourMinute(dateIso: string): string {
   return normalized.slice(11, 16);
 }
 
+function isPositiveIntegerText(value: string): boolean {
+  return value.length > 0 && [...value].every((char) => char >= "0" && char <= "9");
+}
+
 function parseDurationToMinutes(value: string): number {
   const normalized = value.trim().toLowerCase();
+
   if (!normalized) {
     return 60;
   }
 
-  const hours = /([0-9]+)\s*h/.exec(normalized);
-  const minutes = /([0-9]+)\s*min/.exec(normalized);
-  const onlyNumber = /^([0-9]+)$/.exec(normalized);
+  const compactValue = normalized.replaceAll(" ", "");
 
-  const total =
-    (hours ? Number(hours[1]) * 60 : 0) + (minutes ? Number(minutes[1]) : 0);
-
-  if (total > 0) {
-    return total;
+  if (isPositiveIntegerText(compactValue)) {
+    return Number(compactValue);
   }
 
-  if (onlyNumber) {
-    return Number(onlyNumber[1]);
+  let remaining = compactValue;
+  let total = 0;
+
+  const hourIndex = remaining.indexOf("h");
+  if (hourIndex > 0) {
+    const hourPart = remaining.slice(0, hourIndex);
+
+    if (isPositiveIntegerText(hourPart)) {
+      total += Number(hourPart) * 60;
+      remaining = remaining.slice(hourIndex + 1);
+    }
   }
 
-  return 60;
+  const minuteIndex = remaining.indexOf("min");
+  if (minuteIndex > 0) {
+    const minutePart = remaining.slice(0, minuteIndex);
+
+    if (isPositiveIntegerText(minutePart)) {
+      total += Number(minutePart);
+    }
+  }
+
+  return total > 0 ? total : 60;
 }
 
 function formatDuration(

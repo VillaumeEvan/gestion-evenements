@@ -229,8 +229,12 @@ export default function EventListPage() {
   }, []);
 
   const locations = useMemo(() => {
-    const villes = [...new Set(events.map(ev => ev.event_place))];
-    return ['Toutes les villes', ...villes.sort()];
+    const villes = [...new Set(events.map((ev) => ev.event_place).filter(Boolean))];
+
+   return [
+     'Toutes les villes',
+     ...villes.sort((a, b) => a.localeCompare(b, 'fr-FR')),
+   ];
   }, [events]);
 
   const filtered = useMemo(() => events.filter(ev => {

@@ -22,6 +22,22 @@ interface FormErrors {
   registration_doc?: string;
 }
 
+function isValidEmail(email: string): boolean {
+  const trimmedEmail = email.trim();
+
+  if (trimmedEmail.length < 3 || trimmedEmail.length > 254) return false;
+  if (trimmedEmail.includes(" ")) return false;
+
+  const atIndex = trimmedEmail.indexOf("@");
+  const lastDotIndex = trimmedEmail.lastIndexOf(".");
+
+  return (
+    atIndex > 0 &&
+    lastDotIndex > atIndex + 1 &&
+    lastDotIndex < trimmedEmail.length - 1
+  );
+}
+
 export default function InscriptionPage() {
   const router = useRouter();
   const params = useParams();
@@ -43,7 +59,7 @@ export default function InscriptionPage() {
   function validate(): boolean {
     const newErrors: FormErrors = {};
     if (!formData.guest_email.trim()) newErrors.guest_email = "L'email est requis";
-    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.guest_email)) newErrors.guest_email = "Email invalide";
+    else if (!isValidEmail(formData.guest_email)) {newErrors.guest_email = "Email invalide";}
     if (!formData.guest_name.trim()) newErrors.guest_name = "Le nom est requis";
     if (!formData.guest_surname.trim()) newErrors.guest_surname = "Le prénom est requis";
     setErrors(newErrors);
