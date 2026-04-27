@@ -2,7 +2,6 @@ import express from "express";
 import db from "../db.js";
 
 const router = express.Router();
-const SECRET_KEY = process.env.JWT_SECRET || "1234";
 
 // RECUPERER TOUS LES PROJETS
 router.get("/all", async (req, res) => {
@@ -15,6 +14,79 @@ router.get("/all", async (req, res) => {
     }catch (error) {
             console.error(error);
             res.status(500).json({ message: "Erreur" });
+    }
+});
+
+// RECUPERER LES EVENTS LIES A UN UTILISATEUR
+router.get("/organizer/events", async (req, res) => {
+    try {
+        const { email } = req.query;
+
+        if (!email) {
+            return res.status(400).json({
+                success: false,
+                message: "Email manquant."
+            });
+        }
+
+        const user = await db.oneOrNone(
+            'SELECT user_uuid, user_name, user_email FROM "user" WHERE user_email = $1',
+            [email]
+        );
+
+        if (!user) {
+            return res.status(404).json({
+                success: false,
+                message: "Utilisateur introuvable."
+            });
+        }
+
+        const events = await db.manyOrNone(
+            `
+            SELECT DISTINCT
+                e.event_id,
+                e.event_name,
+                e.event_place,
+                e.event_date_start,
+                e.event_date_end,
+                e.event_description,
+                e.is_cancelled,
+                e.is_published,
+                CASE
+                    WHEN ue.user_role = 'owner' THEN 'owner'
+                    WHEN uc.user_role = 'manager' THEN 'manager'
+                    WHEN ue.user_role = 'manager' THEN 'manager'
+                    ELSE 'member'
+                END AS user_role
+            FROM event e
+            LEFT JOIN userevent ue
+                ON ue.event_id = e.event_id
+                AND ue.user_uuid = $1
+            LEFT JOIN channel c
+                ON c.event_id = e.event_id
+            LEFT JOIN userchannel uc
+                ON uc.channel_id = c.channel_id
+                AND uc.user_uuid = $1
+            WHERE ue.user_uuid IS NOT NULL
+               OR uc.user_uuid IS NOT NULL
+            ORDER BY e.event_date_start NULLS LAST, e.event_id DESC
+            `,
+            [user.user_uuid]
+        );
+
+        res.json({
+            success: true,
+            count: events.length,
+            data: events
+        });
+
+    } catch (error) {
+        console.error("Erreur GET /organizer/events:", error);
+        res.status(500).json({
+            success: false,
+            message: "Erreur lors du chargement des événements organisateur.",
+            details: error.message
+        });
     }
 });
 
@@ -57,7 +129,16 @@ router.delete("/:eventId/user", async (req, res) => {
 // CRÉER UN NOUVEL EVENT
 router.post("/", async (req, res) => {
     try {
-        const { name, date_start, date_end, place, description, registration_date_start, registration_date_end, event_max_regist_number  } = req.body;
+    const {
+    name,
+    date_start,
+    date_end,
+    place,
+    description,
+    registration_date_start,
+    registration_date_end,
+    event_max_regist_number,
+    } = req.body;
 
         if (name == null || name == "")  {
             return res.status(422).json({message:"Name attribute can't be null"});
@@ -110,10 +191,13 @@ router.put("/:eventId", async (req, res) => {
         for (let date of [date_start, date_end, registration_date_start, registration_date_end]) {
             console.log("date is " + date);
             if (date != null && new Date(date) < new Date()) {
-                return res.status(422).json({details:`Date ${date} is inferior to current date.`})
-            }
-        }
-                   
+              return res.status(422).json({
+                details: `Date ${date} is inferior to current date.`
+           });
+         }
+         }
+        
+           
         const query = `
             UPDATE event 
             SET 
@@ -253,21 +337,21 @@ router.delete("/:eventId", async (req, res) => {
 
 // RECUPERER TOUS LES INFOS D'UN PROJET
 router.get("/:eventId", async (req, res) => {
-    try{
-        const eventId = req.params.eventId;
+    try {
+        const { eventId } = req.params;
         const project = await db.oneOrNone('SELECT * FROM event WHERE event_id = $1', [eventId]);
+
         if (!project) {
             return res.status(404).json({ message: "Cet event n'existe pas." });
         }
-
         res.json({
-          success: true, data : project
+          success: true,
+          data: project
         });
-
-        }catch (error) {
+    } catch (error) {
         console.error(error);
         res.status(500).json({ message: "Erreur" });
-        }
+    }
 });
 
 

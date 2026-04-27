@@ -14,6 +14,18 @@ const nextConfig: NextConfig = {
       },
     ],
   },
+  async rewrites() {
+    if (process.env.ENABLE_LOCAL_API_PROXY === "true") {
+      return [
+        {
+          source: "/api/:path*",
+          destination: "http://backend:8080/api/:path*",
+        },
+      ];
+    }
+
+    return [];
+  },
 };
 
 export default nextConfig;

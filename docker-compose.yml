@@ -4,7 +4,7 @@ services:
     environment:
       PORT: 8080
       HOST: 0.0.0.0
-      DATABASE_URL: postgresql://mif10:mif10@db:5432/mif10
+      DATABASE_URL: postgresql://mif10:mif10@192.168.75.41:5432/mif10
     ports:
       - "8080:8080"
     depends_on:
@@ -20,9 +20,13 @@ services:
       - dbdata:/var/lib/postgresql/data
 
   frontend:
-    build: ./frontend
+    build:
+      context: ./frontend
+      args:
+        ENABLE_LOCAL_API_PROXY: "true"
     environment:
       BACKEND_URL: http://backend:8080
+      ENABLE_LOCAL_API_PROXY: "true"
     ports:
       - "3000:3000"
     depends_on:

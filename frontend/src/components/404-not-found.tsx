@@ -1,7 +1,7 @@
 import { ArrowRight } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import Image from "next/image"
 import Link from "next/link"
+import Image from "next/image"
 
 interface Error404Props {
   postcardImage?: string
@@ -26,7 +26,10 @@ export function Error404({
 }: Readonly<Error404Props>) {
   return (
     <div className="min-h-screen flex items-center justify-center px-4 py-16">
-      <div className="flex flex-col items-center">
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+      <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        <link href="https://fonts.googleapis.com/css2?family=Doto:wght@100..900&display=swap" rel="stylesheet" />
+          <div className="flex flex-col items-center">
             <div className="relative mb-16">
               <svg
             className="absolute -top-16 -left-12 w-35 h-35 pointer-events-none z-20"

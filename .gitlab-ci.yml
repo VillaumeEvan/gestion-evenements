@@ -22,9 +22,24 @@ test_backend:
   image: node:20
   script:
     - cd backend
-    - npm install
-    - npm ci --no-audit --no-fund --prefer-offline
-    - node -c src/index.js
+    - npm install --no-audit --no-fund
+    - npm run test:coverage
+  artifacts:
+    paths:
+      - backend/coverage/lcov.info
+    expire_in: 1 day
+
+test_frontend:
+  stage: test
+  image: node:20
+  script:
+    - cd frontend
+    - npm install --no-audit --no-fund
+    - npm run test:coverage
+  artifacts:
+    paths:
+      - frontend/coverage/lcov.info
+    expire_in: 1 day
 
 build_frontend:
   stage: build

@@ -54,8 +54,7 @@ const renderQRCodeSection = (qrCode: string | null, isGeneratingQR: boolean, tic
               link.download = `event-ticket-${ticketCode}.png`
               link.click()
             }}
-            variant="outline"
-            className="flex-1 text-xs"
+            className="flex-1 text-xs border border-input bg-background hover:bg-accent hover:text-accent-foreground"
           >
             📥 Download
           </Button>
@@ -65,8 +64,7 @@ const renderQRCodeSection = (qrCode: string | null, isGeneratingQR: boolean, tic
               navigator.clipboard.writeText(text)
               alert("Ticket code copied!")
             }}
-            variant="outline"
-            className="flex-1 text-xs"
+            className="flex-1 text-xs border border-input bg-background hover:bg-accent hover:text-accent-foreground"
           >
             📋 Copy Code
           </Button>
@@ -217,8 +215,7 @@ export function MultiStepForm({ onComplete, eventId }: Readonly<MultiStepFormPro
                 setQrCode(null)
                 setTicketCode(null)
               }}
-              variant="outline"
-              className="w-full mt-6"
+              className="w-full mt-6 border border-input bg-background hover:bg-accent hover:text-accent-foreground"
             >
               Start Over
             </Button>
