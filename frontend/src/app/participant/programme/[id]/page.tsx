@@ -6,6 +6,8 @@ import { ArrowLeft, Clock } from 'lucide-react';
 import Button from '@/components/Participant/Button';
 import Header from '@/components/Participant/Header';
 import Image from 'next/image';
+import SidebarInscription from '@/components/Participant/SidebarInscription';
+
 
 type ScheduleItem = {
   id: string;
@@ -21,11 +23,37 @@ type Activity = {
   event_id: number;
   activity_name: string;
   activity_description: string | null;
-  activity_start: string | null; // ISO datetime string
+  activity_start: string | null; 
   activity_end: string | null;
   activity_created_at: string;
   activity_modified_at: string | null;
 };
+
+interface Event {
+  event_id: number;
+  event_name: string;
+  event_description: string;
+  event_date_start: string;
+  event_date_end: string;
+  event_place: string;
+  event_max_regist_number: number;
+  registration_date_start: string;
+  registration_date_end: string;
+  registeredCount: number;
+}
+
+function getEventStatus(event: Event): 'open' | 'closed' | 'full' {
+  const now = new Date();
+  const registrationEnd = new Date(event.registration_date_end);
+  const registrationStart = new Date(event.registration_date_start);
+  const isFull =
+    event.event_max_regist_number !== -1 &&
+    event.registeredCount >= event.event_max_regist_number;
+  if (isFull) return 'full';
+  if (now > registrationEnd || now < registrationStart) return 'closed';
+  return 'open';
+}
+
 // Formate une date ISO en "HH:MM"
 function formatTime(isoString: string | null): string {
   if (!isoString) return '—';
@@ -33,7 +61,7 @@ function formatTime(isoString: string | null): string {
   return date.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
 }
  
-// Calcule la durée entre deux dates ISO et retourne une string lisible (ex: "1h30")
+// Calcule la durée entre deux dates ISO 
 function formatDuration(start: string | null, end: string | null): string {
   if (!start || !end) return '';
   const diffMs = new Date(end).getTime() - new Date(start).getTime();
@@ -102,69 +130,53 @@ function ProgrammeTimeline({ schedule }: { schedule: ScheduleItem[] }) {
   );
 }
 
-
-function ProgrammeSidebar({ eventId }: { eventId: string }) {
-  const router = useRouter();
-
-  return (
-    <div className="w-80 flex-shrink-0 sticky top-24">
-      <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 flex flex-col items-center gap-5">
-        <h3 className="text-xl font-extrabold text-gray-900 text-center">
-          S&apos;inscrire à l&apos;événement
-        </h3>
-
-        <Image
-          src="/illustration-inscription.png"
-          alt="Inscription illustration"
-          className="w-full max-w-[220px] mx-auto"
-        />
-
-        <Button
-          label="Inscription"
-          variant="gradient"
-          fullWidth
-          onClick={() => router.push(`/participant/inscription/${eventId}`)}
-        />
-
-        <Button
-          label="Détails de l'événement"
-          variant="outline"
-          fullWidth
-          onClick={() => router.push(`/participant/DetailsEvent/${eventId}`)}
-        />
-      </div>
-    </div>
-  );
-}
-
 // Page principale
 export default function ProgrammePage() {
   const router = useRouter();
   const params = useParams();
   const eventId = params?.id as string;
-
+ 
   const [schedule, setSchedule] = useState<ScheduleItem[]>([]);
+  const [event, setEvent] = useState<Event | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
  
   useEffect(() => {
     if (!eventId) return;
  
-    const fetchActivities = async () => {
+    const fetchAll = async () => {
       setLoading(true);
       setError(null);
  
       try {
-        const res = await fetch(`/api/event/${eventId}/activity`);
+        // 1. Activités
+        const activitiesRes = await fetch(`/api/event/${eventId}/activity`);
+        if (!activitiesRes.ok) {
+          const body = await activitiesRes.json().catch(() => ({}));
+          throw new Error(body.message ?? `Erreur ${activitiesRes.status}`);
+        }
+        const activitiesJson = await activitiesRes.json();
+        const activities: Activity[] = activitiesJson.data ?? [];
+        setSchedule(activities.map(mapActivityToScheduleItem));
  
-        if (!res.ok) {
-          const body = await res.json().catch(() => ({}));
-          throw new Error(body.message ?? `Erreur ${res.status}`);
+        // 2. Données de l'event (pour le status du bouton)
+        const eventRes = await fetch(`/api/project/${eventId}`);
+        const eventJson = await eventRes.json();
+        if (!eventRes.ok) {
+          throw new Error(eventJson?.message ?? `Erreur ${eventRes.status}`);
+        }
+        const eventInfo = eventJson.data ?? eventJson;
+ 
+        // 3. Nombre d'inscrits
+        let registeredCount = 0;
+        const regRes = await fetch(`/api/event/${eventId}/registration`);
+        if (regRes.ok) {
+          const regJson = await regRes.json();
+          registeredCount = regJson.data ? regJson.data.length : 0;
         }
  
-        const json = await res.json();
-        const activities: Activity[] = json.data ?? [];
-        setSchedule(activities.map(mapActivityToScheduleItem));
+        setEvent({ ...eventInfo, registeredCount });
+ 
       } catch (err) {
         setError(err instanceof Error ? err.message : 'Une erreur est survenue.');
       } finally {
@@ -172,8 +184,10 @@ export default function ProgrammePage() {
       }
     };
  
-    fetchActivities();
+    fetchAll();
   }, [eventId]);
+ 
+  const status = event ? getEventStatus(event) : 'closed';
  
   return (
     <div className="min-h-screen" style={{ backgroundColor: '#EDFBFF' }}>
@@ -224,8 +238,10 @@ export default function ProgrammePage() {
             )}
           </div>
  
-          {/* Colonne droite : sidebar */}
-          <ProgrammeSidebar eventId={eventId} />
+          {/* Colonne droite : sidebar avec status réel */}
+          {event && (
+            <SidebarInscription eventId={event.event_id} status={status} />
+          )}
         </div>
       </div>
     </div>
