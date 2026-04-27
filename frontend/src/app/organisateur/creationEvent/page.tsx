@@ -7,6 +7,7 @@ import {
   EventCreationForm,
   type EventFormData,
 } from "@/components/event-creation-form";
+import { fetchBackendJson } from "@/lib/backend";
 
 type FormNotice = {
   type: "error" | "success";
@@ -21,66 +22,45 @@ function formatDateForApi(date?: Date | null) {
 
 function validateEventForm(data: EventFormData) {
   const errors: string[] = [];
+  const addError = (condition: boolean, message: string) => {
+    if (condition) {
+      errors.push(message);
+    }
+  };
 
-  if (!data.name.trim()) {
-    errors.push("Le nom de l'événement est obligatoire.");
-  }
+  addError(!data.name.trim(), "Le nom de l'événement est obligatoire.");
+  addError(!data.location.trim(), "Le lieu de l'événement est obligatoire.");
+  addError(!data.description.trim(), "La description est obligatoire.");
+  addError(!data.eventStart, "La date de début de l'événement est obligatoire.");
+  addError(!data.eventEnd, "La date de fin de l'événement est obligatoire.");
+  addError(!data.registrationStart, "La date de début des inscriptions est obligatoire.");
+  addError(!data.registrationEnd, "La date de fin des inscriptions est obligatoire.");
+  addError(!data.capacity || data.capacity <= 0, "Le nombre de places doit être supérieur à 0.");
 
-  if (!data.location.trim()) {
-    errors.push("Le lieu de l'événement est obligatoire.");
-  }
-
-  if (!data.description.trim()) {
-    errors.push("La description est obligatoire.");
-  }
-
-  if (!data.eventStart) {
-    errors.push("La date de début de l'événement est obligatoire.");
-  }
-
-  if (!data.eventEnd) {
-    errors.push("La date de fin de l'événement est obligatoire.");
-  }
-
-  if (!data.registrationStart) {
-    errors.push("La date de début des inscriptions est obligatoire.");
-  }
-
-  if (!data.registrationEnd) {
-    errors.push("La date de fin des inscriptions est obligatoire.");
-  }
-
-  if (!data.capacity || data.capacity <= 0) {
-    errors.push("Le nombre de places doit être supérieur à 0.");
-  }
-
-  if (data.eventStart && data.eventEnd && data.eventEnd < data.eventStart) {
-    errors.push("La date de fin de l'événement doit être après la date de début.");
-  }
-
-  if (
-    data.registrationStart &&
-    data.registrationEnd &&
-    data.registrationEnd < data.registrationStart
-  ) {
-    errors.push("La fin des inscriptions doit être après le début des inscriptions.");
-  }
-
-  if (
-    data.registrationStart &&
-    data.eventStart &&
-    data.registrationStart > data.eventStart
-  ) {
-    errors.push("Le début des inscriptions doit être avant le début de l'événement.");
-  }
-
-  if (
-    data.registrationEnd &&
-    data.eventStart &&
-    data.registrationEnd > data.eventStart
-  ) {
-    errors.push("La fin des inscriptions doit être avant le début de l'événement.");
-  }
+  addError(
+    Boolean(data.eventStart && data.eventEnd && data.eventEnd < data.eventStart),
+    "La date de fin de l'événement doit être après la date de début."
+  );
+  addError(
+    Boolean(
+      data.registrationStart &&
+        data.registrationEnd &&
+        data.registrationEnd < data.registrationStart
+    ),
+    "La fin des inscriptions doit être après le début des inscriptions."
+  );
+  addError(
+    Boolean(
+      data.registrationStart &&
+        data.eventStart &&
+        data.registrationStart > data.eventStart
+    ),
+    "Le début des inscriptions doit être avant le début de l'événement."
+  );
+  addError(
+    Boolean(data.registrationEnd && data.eventStart && data.registrationEnd > data.eventStart),
+    "La fin des inscriptions doit être avant le début de l'événement."
+  );
 
   return errors;
 }
@@ -178,6 +158,28 @@ export default function Form3Page() {
       }
 
       const createdEventId = result?.data?.event_id;
+
+      const organizerEmail =
+        localStorage.getItem("userEmail") || sessionStorage.getItem("userEmail");
+
+      if (createdEventId && organizerEmail) {
+        const organizerSession = await fetchBackendJson<{ data?: { userId?: string } }>(
+          `/api/organizer/session?email=${encodeURIComponent(organizerEmail)}`
+        );
+
+        if (!organizerSession.data?.userId) {
+          throw new Error("Impossible d'identifier l'organisateur connecté.");
+        }
+
+        await fetchBackendJson(`/api/project/${createdEventId}/member`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            userUuid: organizerSession.data.userId,
+            role: "owner",
+          }),
+        });
+      }
 
       setNotice({
         type: "success",

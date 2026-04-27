@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Bell, Calendar, LogOut, Menu, X } from "lucide-react";
+import { useState } from "react";
 import { buildBackendUrl } from "@/lib/backend";
 import {
   getRoleLabel,
@@ -20,6 +21,7 @@ export function OrganizerTopbar({
   onToggleSidebar,
 }: Readonly<OrganizerTopbarProps>) {
   const router = useRouter();
+  const [logoutError, setLogoutError] = useState<string | null>(null);
   const searchParams = useSearchParams();
   const eventId = searchParams.get("id");
   const {
@@ -35,14 +37,23 @@ export function OrganizerTopbar({
 } = useOrganizerNotifications(userId, eventId);
 
   const handleLogout = async () => {
+    setLogoutError(null);
+
     try {
-      await fetch(buildBackendUrl("/api/auth/logout"), {
+      const response = await fetch(buildBackendUrl("/api/auth/logout"), {
         method: "POST",
         credentials: "include",
       });
-    } catch {
-      // Continue local logout even if backend is temporarily unreachable.
-    } finally {
+
+      if (!response.ok) {
+        const payload = await response.json().catch(() => ({}));
+        throw new Error(
+          typeof payload?.message === "string"
+            ? payload.message
+            : "La déconnexion a échoué."
+        );
+      }
+
       localStorage.removeItem("userEmail");
       sessionStorage.removeItem("userEmail");
 
@@ -53,6 +64,10 @@ export function OrganizerTopbar({
 
       router.push("/");
       router.refresh();
+    } catch (error) {
+      setLogoutError(
+        error instanceof Error ? error.message : "La déconnexion a échoué."
+      );
     }
   };
 
@@ -182,6 +197,9 @@ export function OrganizerTopbar({
             >
               <LogOut className="h-5 w-5 text-gray-400 group-hover:text-red-500" />
             </button>
+            {logoutError && (
+              <span className="ml-2 text-xs text-red-600">{logoutError}</span>
+            )}
           </div>
         </div>
       </div>
