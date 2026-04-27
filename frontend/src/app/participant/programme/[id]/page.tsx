@@ -5,6 +5,7 @@ import { useRouter, useParams } from 'next/navigation';
 import { ArrowLeft, Clock } from 'lucide-react';
 import Button from '@/components/Participant/Button';
 import Header from '@/components/Participant/Header';
+import Image from 'next/image';
 
 type ScheduleItem = {
   id: string;
@@ -14,43 +15,47 @@ type ScheduleItem = {
   description: string;
 };
 
-const MOCK_SCHEDULE: ScheduleItem[] = [
-  {
-    id: '1',
-    time: '09:00',
-    duration: '1h',
-    activity: 'Accueil des participants',
-    description: 'Arriver tôt',
-  },
-  {
-    id: '2',
-    time: '10:00',
-    duration: '2h',
-    activity: 'Conférence principale',
-    description: 'Salle A - Bâtiment principal',
-  },
-  {
-    id: '3',
-    time: '12:00',
-    duration: '1h',
-    activity: 'Pause déjeuner',
-    description: 'Buffet inclus',
-  },
-  {
-    id: '4',
-    time: '13:00',
-    duration: '1h30',
-    activity: 'Ateliers en groupe',
-    description: "Choisir votre atelier à l'avance",
-  },
-  {
-    id: '5',
-    time: '14:30',
-    duration: '1h',
-    activity: 'Table ronde',
-    description: 'Échanges avec les intervenants',
-  },
-];
+
+type Activity = {
+  activity_id: number;
+  event_id: number;
+  activity_name: string;
+  activity_description: string | null;
+  activity_start: string | null; // ISO datetime string
+  activity_end: string | null;
+  activity_created_at: string;
+  activity_modified_at: string | null;
+};
+// Formate une date ISO en "HH:MM"
+function formatTime(isoString: string | null): string {
+  if (!isoString) return '—';
+  const date = new Date(isoString);
+  return date.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+}
+ 
+// Calcule la durée entre deux dates ISO et retourne une string lisible (ex: "1h30")
+function formatDuration(start: string | null, end: string | null): string {
+  if (!start || !end) return '';
+  const diffMs = new Date(end).getTime() - new Date(start).getTime();
+  if (diffMs <= 0) return '';
+  const totalMinutes = Math.round(diffMs / 60000);
+  const hours = Math.floor(totalMinutes / 60);
+  const minutes = totalMinutes % 60;
+  if (hours === 0) return `${minutes}min`;
+  if (minutes === 0) return `${hours}h`;
+  return `${hours}h${String(minutes).padStart(2, '0')}`;
+}
+ 
+// Convertit une Activity en ScheduleItem pour l'affichage
+function mapActivityToScheduleItem(activity: Activity): ScheduleItem {
+  return {
+    id: String(activity.activity_id),
+    time: formatTime(activity.activity_start),
+    duration: formatDuration(activity.activity_start, activity.activity_end),
+    activity: activity.activity_name,
+    description: activity.activity_description ?? '',
+  };
+}
 
 
 function ProgrammeTimeline({ schedule }: { schedule: ScheduleItem[] }) {
@@ -108,7 +113,7 @@ function ProgrammeSidebar({ eventId }: { eventId: string }) {
           S&apos;inscrire à l&apos;événement
         </h3>
 
-        <img
+        <Image
           src="/illustration-inscription.png"
           alt="Inscription illustration"
           className="w-full max-w-[220px] mx-auto"
@@ -140,20 +145,42 @@ export default function ProgrammePage() {
 
   const [schedule, setSchedule] = useState<ScheduleItem[]>([]);
   const [loading, setLoading] = useState(true);
-
+  const [error, setError] = useState<string | null>(null);
+ 
   useEffect(() => {
-    setTimeout(() => {
-      setSchedule(MOCK_SCHEDULE);
-      setLoading(false);
-    }, 300);
+    if (!eventId) return;
+ 
+    const fetchActivities = async () => {
+      setLoading(true);
+      setError(null);
+ 
+      try {
+        const res = await fetch(`/api/event/${eventId}/activity`);
+ 
+        if (!res.ok) {
+          const body = await res.json().catch(() => ({}));
+          throw new Error(body.message ?? `Erreur ${res.status}`);
+        }
+ 
+        const json = await res.json();
+        const activities: Activity[] = json.data ?? [];
+        setSchedule(activities.map(mapActivityToScheduleItem));
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Une erreur est survenue.');
+      } finally {
+        setLoading(false);
+      }
+    };
+ 
+    fetchActivities();
   }, [eventId]);
-
+ 
   return (
     <div className="min-h-screen" style={{ backgroundColor: '#EDFBFF' }}>
       <Header />
-
+ 
       <div className="max-w-7xl mx-auto px-6 py-8">
-
+ 
         {/* Bouton Retour */}
         <button
           onClick={() => router.back()}
@@ -162,13 +189,13 @@ export default function ProgrammePage() {
           <ArrowLeft className="w-4 h-4" />
           Retour
         </button>
-
+ 
         {/* Layout principal */}
         <div className="flex gap-8 items-start">
-
+ 
           {/* Colonne gauche : en-tête + timeline */}
           <div className="flex-1 min-w-0">
-
+ 
             {/* En-tête */}
             <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 mb-6">
               <h2 className="text-xl font-bold text-gray-900">
@@ -178,11 +205,15 @@ export default function ProgrammePage() {
                 Chronologie détaillée de l&apos;événement
               </p>
             </div>
-
+ 
             {/* Timeline */}
             {loading ? (
               <div className="flex justify-center py-16 text-gray-400">
                 Chargement du programme...
+              </div>
+            ) : error ? (
+              <div className="bg-white rounded-2xl border border-red-100 shadow-sm p-12 text-center text-red-400">
+                {error}
               </div>
             ) : schedule.length === 0 ? (
               <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-12 text-center text-gray-400">
@@ -192,7 +223,7 @@ export default function ProgrammePage() {
               <ProgrammeTimeline schedule={schedule} />
             )}
           </div>
-
+ 
           {/* Colonne droite : sidebar */}
           <ProgrammeSidebar eventId={eventId} />
         </div>
