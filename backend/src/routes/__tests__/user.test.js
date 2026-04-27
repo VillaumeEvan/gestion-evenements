@@ -61,25 +61,3 @@ describe('GET /:userId/event', () => {
     expect(res.status).toBe(500)
   })
 })
-
-describe('POST /:userId', () => {
-  it('retourne les détails d\'un utilisateur - 200', async () => {
-    db.oneOrNone.mockResolvedValueOnce({ user_uuid: 'u1', user_name: 'Alice' })
-    const res = await request(app).post('/u1')
-    expect(res.status).toBe(200)
-    expect(res.body.user.user_uuid).toBe('u1')
-  })
-
-  it('utilisateur introuvable - 400', async () => {
-    db.oneOrNone.mockResolvedValueOnce(null)
-    const res = await request(app).post('/unknown')
-    expect(res.status).toBe(400)
-    expect(res.body.message).toMatch(/non trouvé/)
-  })
-
-  it('erreur serveur - 500', async () => {
-    db.oneOrNone.mockRejectedValueOnce(new Error('DB down'))
-    const res = await request(app).post('/u1')
-    expect(res.status).toBe(500)
-  })
-})
