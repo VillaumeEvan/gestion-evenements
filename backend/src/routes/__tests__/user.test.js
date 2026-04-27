@@ -10,7 +10,6 @@ import db from '../../db.js'
 import userRouter from '../user.js'
 
 const app = express()
-app.use(express.json())
 app.use(userRouter)
 
 beforeEach(() => jest.clearAllMocks())
