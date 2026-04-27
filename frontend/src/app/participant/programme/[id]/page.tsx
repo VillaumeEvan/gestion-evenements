@@ -5,6 +5,7 @@ import { useRouter, useParams } from 'next/navigation';
 import { ArrowLeft, Clock } from 'lucide-react';
 import Button from '@/components/Participant/Button';
 import Header from '@/components/Participant/Header';
+import Image from 'next/image';
 
 type ScheduleItem = {
   id: string;
@@ -108,7 +109,7 @@ function ProgrammeSidebar({ eventId }: { eventId: string }) {
           S&apos;inscrire à l&apos;événement
         </h3>
 
-        <img
+        <Image
           src="/illustration-inscription.png"
           alt="Inscription illustration"
           className="w-full max-w-[220px] mx-auto"

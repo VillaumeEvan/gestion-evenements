@@ -1,6 +1,6 @@
 'use client';
 
-import { Bell, Calendar } from 'lucide-react';
+import {Calendar } from 'lucide-react';
 
 export default function Header() {
   return (

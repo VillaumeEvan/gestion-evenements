@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import Button from '@/components/Participant/Button';
+import Image from 'next/image';
 
 interface InscriptionSidebarProps {
   eventId: number;
@@ -24,7 +25,7 @@ export default function InscriptionSidebar({ eventId, status }: InscriptionSideb
         </h3>
 
         {/* Illustration */}
-        <img
+        <Image
           src="/illustration-inscription.png"
           alt="Inscription illustration"
           className="w-full max-w-[220px] mx-auto"

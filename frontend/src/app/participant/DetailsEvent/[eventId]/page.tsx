@@ -96,7 +96,11 @@ export default function EventDetailsPage() {
     if (eventId) fetchEventData();
   }, [eventId]);
 
-
+  if (loading) return (
+    <div className="min-h-screen flex items-center justify-center bg-[#EDFBFF]">
+      <p className="text-gray-500 font-medium">Chargement de l&apos;événement...</p>
+    </div>
+  );
 
   if (error) return (
     <div className="min-h-screen flex items-center justify-center bg-[#EDFBFF]">
