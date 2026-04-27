@@ -260,7 +260,7 @@ export default function EventListPage() {
           className="flex items-center gap-1.5 text-xs text-gray-500 hover:text-blue-500 transition-colors cursor-pointer font-semibold"
         >
           <ArrowLeft className="w-4 h-4" />
-          Retour à l'accueil
+          {"Retour à l'accueil"}
         </button>
       </div>
       <section className="text-center px-6 pt-8 pb-6">
