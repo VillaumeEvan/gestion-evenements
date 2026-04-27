@@ -2,9 +2,8 @@
 
 import { useState, useMemo, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { Calendar, MapPin, Search, SlidersHorizontal, Users, X, ChevronDown } from 'lucide-react';
+import { Calendar, MapPin, Search, SlidersHorizontal, Users, X, ChevronDown, ArrowLeft  } from 'lucide-react';
 import Header from '@/components/Participant/Header';
-
 
 interface Event {
   event_id: number;
@@ -202,6 +201,7 @@ function FilterPanel({
 const DEFAULT_FILTERS: Filters = { location: 'Toutes les villes', dateFrom: '', dateTo: '', status: 'all' };
 
 export default function EventListPage() {
+  const router = useRouter();
   const [events, setEvents] = useState<Event[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -254,7 +254,15 @@ export default function EventListPage() {
   return (
     <div className="min-h-screen bg-[#EDFBFF]">
       <Header />
-
+      <div className="max-w-7xl mx-auto px-6 pt-6">
+        <button
+          onClick={() => router.push('/')}
+          className="flex items-center gap-1.5 text-xs text-gray-500 hover:text-blue-500 transition-colors cursor-pointer font-semibold"
+        >
+          <ArrowLeft className="w-4 h-4" />
+          Retour à l'accueil
+        </button>
+      </div>
       <section className="text-center px-6 pt-8 pb-6">
         <h1 className="text-2xl md:text-3xl font-extrabold text-gray-900 leading-tight max-w-xl mx-auto">
           Découvrez et participez aux<br />
