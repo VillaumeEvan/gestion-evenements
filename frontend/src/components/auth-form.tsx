@@ -1,7 +1,8 @@
-'use client';
+﻿'use client';
 
 import * as React from 'react';
 import { useCallback, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { cn } from '@/lib/utils';
 import {
   Mail,
@@ -13,10 +14,10 @@ import {
   KeyRound,
   Loader2,
 } from 'lucide-react';
-import { buildBackendUrl } from '@/lib/backend';
 
 type AuthMode = 'login' | 'signup' | 'reset';
-type RegistrationStep = 'details' | 'verification' | 'complete';
+type RegistrationStep = 'details' | 'complete';
+type ResetStep = 'email' | 'otp' | 'password';
 
 interface AuthFormProps {
   onSuccess?: (userData: { email: string; name?: string }) => void;
@@ -186,11 +187,17 @@ export function AuthForm({
   initialMode = 'login',
   className,
 }: Readonly<AuthFormProps>) {
+  const router = useRouter();
   const [authMode, setAuthMode] = useState<AuthMode>(initialMode);
   const [registrationStep, setRegistrationStep] = useState<RegistrationStep>('details');
+  const [resetStep, setResetStep] = useState<ResetStep>('email');
   const [showPassword, setShowPassword] = useState(false);
+  const [showNewPassword, setShowNewPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [successMessage, setSuccessMessage] = useState('');
+  const [resetCode, setResetCode] = useState('');
+  const [resetNewPassword, setResetNewPassword] = useState('');
+  const [resetConfirmPassword, setResetConfirmPassword] = useState('');
 
   const [formData, setFormData] = useState<FormData>({
     name: '',
@@ -205,13 +212,6 @@ export function AuthForm({
 
   const [errors, setErrors] = useState<FormErrors>({});
   const [fieldTouched, setFieldTouched] = useState<Record<string, boolean>>({});
-
-  React.useEffect(() => {
-    const savedEmail = localStorage.getItem('userEmail');
-    if (savedEmail && authMode === 'login') {
-      setFormData((p) => ({ ...p, email: savedEmail }));
-    }
-  }, [authMode]);
 
   React.useEffect(() => {
     if (!successMessage) return undefined;
@@ -257,12 +257,12 @@ export function AuthForm({
   }, []);
 
   const validateVerificationCode = useCallback((v: string) => {
-    if (authMode === 'signup' && registrationStep === 'verification' && !isSixDigitCode(v)) {
+    if (authMode === 'signup' && !isSixDigitCode(v)) {
       return 'Le code de vérification doit contenir 6 chiffres';
     }
 
     return '';
-  }, [authMode, registrationStep]);
+  }, [authMode]);
 
   const validateAgreeToTerms = useCallback((v: boolean) => {
     if (authMode === 'signup' && !v) return "Vous devez accepter les conditions d'utilisation";
@@ -319,10 +319,26 @@ export function AuthForm({
 
   const validateForm = useCallback(() => {
     const newErrors: FormErrors = {};
-    const fields: (keyof FormData)[] = ['email', 'password'];
 
+    if (authMode === 'reset') {
+      if (resetStep === 'email') {
+        const err = validateEmail(formData.email);
+        if (err) newErrors.email = err;
+      } else if (resetStep === 'otp') {
+        if (!isSixDigitCode(resetCode)) newErrors.general = 'Le code doit contenir 6 chiffres';
+      } else if (resetStep === 'password') {
+        if (!resetNewPassword || resetNewPassword.length < 8) {
+          newErrors.general = 'Le mot de passe doit contenir au moins 8 caractères';
+        } else if (resetNewPassword !== resetConfirmPassword) {
+          newErrors.general = 'Les mots de passe ne correspondent pas';
+        }
+      }
+      setErrors(newErrors);
+      return Object.keys(newErrors).length === 0;
+    }
+
+    const fields: (keyof FormData)[] = ['email', 'password'];
     if (authMode === 'signup') fields.push('name');
-    if (registrationStep === 'verification') fields.push('verificationCode');
 
     fields.forEach((field) => {
       const err = validateField(field, formData[field]);
@@ -331,50 +347,36 @@ export function AuthForm({
 
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
-  }, [authMode, registrationStep, formData, validateField]);
+  }, [authMode, resetStep, resetCode, resetNewPassword, resetConfirmPassword, formData, validateField, validateEmail]);
 
   const handleLoginSubmit = async () => {
     const normalizedEmail = formData.email.trim().toLowerCase();
 
-    const res = await fetch(buildBackendUrl('/api/auth/login'), {
+    const res = await fetch('/api/auth/login', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      credentials: 'include',
-      body: JSON.stringify({
-        email: normalizedEmail,
-        password: formData.password,
-      }),
+      body: JSON.stringify({ email: normalizedEmail, password: formData.password }),
     });
 
     const payload = await res.json().catch(() => ({}));
 
     if (!res.ok) {
       throw new Error(
-        typeof payload?.message === 'string'
-          ? payload.message
-          : 'Erreur de connexion.'
+        typeof payload?.message === 'string' ? payload.message : 'Erreur de connexion.'
       );
     }
 
-    localStorage.setItem('userEmail', normalizedEmail);
-    sessionStorage.setItem('userEmail', normalizedEmail);
-
-    setSuccessMessage('Connexion réussie');
-    onSuccess?.({ email: normalizedEmail });
+    onSuccess?.({ email: normalizedEmail, name: payload.name });
+    router.push('/organisateur');
   };
 
   const handleSignupDetailsSubmit = async () => {
     const normalizedEmail = formData.email.trim().toLowerCase();
 
-    const res = await fetch(buildBackendUrl('/api/auth/register'), {
+    const res = await fetch('/api/auth/register', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      credentials: 'include',
-      body: JSON.stringify({
-        email: normalizedEmail,
-        password: formData.password,
-        name: formData.name,
-      }),
+      body: JSON.stringify({ email: normalizedEmail, password: formData.password, name: formData.name }),
     });
 
     const payload = await res.json().catch(() => ({}));
@@ -387,38 +389,53 @@ export function AuthForm({
       );
     }
 
-    const loginRes = await fetch(buildBackendUrl('/api/auth/login'), {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      credentials: 'include',
-      body: JSON.stringify({
-        email: normalizedEmail,
-        password: formData.password,
-      }),
-    });
-
-    const loginPayload = await loginRes.json().catch(() => ({}));
-
-    if (!loginRes.ok) {
-      throw new Error(
-        typeof loginPayload?.message === 'string'
-          ? loginPayload.message
-          : 'Compte créé mais connexion automatique impossible.'
-      );
-    }
-
-    localStorage.setItem('userEmail', normalizedEmail);
-    sessionStorage.setItem('userEmail', normalizedEmail);
-
-    setRegistrationStep('complete');
-    setSuccessMessage('Compte créé avec succès !');
-    onSuccess?.({ email: normalizedEmail, name: formData.name });
+    setFormData((p) => ({ ...p, password: '', confirmPassword: '' }));
+    setAuthMode('login');
+    setRegistrationStep('details');
+    setSuccessMessage('Compte créé ! Connectez-vous.');
   };
 
   const handleResetSubmit = async () => {
-    await new Promise((resolve) => setTimeout(resolve, 700));
-    setSuccessMessage('E-mail de réinitialisation envoyé !');
-    setTimeout(() => setAuthMode('login'), 2000);
+    const normalizedEmail = formData.email.trim().toLowerCase();
+
+    if (resetStep === 'email') {
+      const res = await fetch('/api/auth/send-otp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: normalizedEmail }),
+      });
+      if (!res.ok) throw new Error('Impossible d\'envoyer le code. Vérifiez l\'adresse e-mail.');
+      setResetStep('otp');
+      setSuccessMessage('Code envoyé par e-mail !');
+      return;
+    }
+
+    if (resetStep === 'otp') {
+      const res = await fetch('/api/auth/verify-otp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: normalizedEmail, code: resetCode }),
+      });
+      if (!res.ok) throw new Error('Code invalide ou expiré.');
+      setResetStep('password');
+      setSuccessMessage('Code validé !');
+      return;
+    }
+
+    if (resetStep === 'password') {
+      const res = await fetch('/api/auth/reset-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: normalizedEmail, newPassword: resetNewPassword }),
+      });
+      if (!res.ok) throw new Error('Erreur lors de la réinitialisation.');
+      setAuthMode('login');
+      setResetStep('email');
+      setResetCode('');
+      setResetNewPassword('');
+      setResetConfirmPassword('');
+      setSuccessMessage('Mot de passe mis à jour ! Connectez-vous.');
+    }
   };
 
   const handleSubmit = async (e: React.SyntheticEvent) => {
@@ -474,167 +491,144 @@ export function AuthForm({
     return authMode === 'login' ? 'signup' : 'login';
   };
 
-  const renderResetForm = () => (
-    <div className="space-y-4">
-      <div className="text-center mb-6">
-        <KeyRound className="h-12 w-12 text-primary mx-auto mb-3" />
-        <h3 className="text-xl font-semibold mb-2">Récupération du mot de passe</h3>
-        <p className="text-muted-foreground text-sm">
-          Entrez votre adresse e-mail et nous vous enverrons un lien pour réinitialiser votre mot de passe.
-        </p>
-      </div>
+  const renderResetForm = () => {
+    const stepLabels = ['E-mail', 'Code', 'Nouveau mot de passe'];
+    const currentStepIndex = resetStep === 'email' ? 0 : resetStep === 'otp' ? 1 : 2;
 
-      <div>
-        <div className="relative">
-          <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-muted-foreground" />
-          <input
-            type="email"
-            placeholder="Email"
-            value={formData.email}
-            onChange={(e) => handleInputChange('email', e.target.value)}
-            onBlur={() => handleFieldBlur('email')}
-            className={cn(
-              'w-full pl-10 pr-4 py-3 bg-muted/50 border rounded-xl',
-              errors.email ? 'border-destructive' : 'border-input'
-            )}
-            aria-label="Adresse e-mail"
-            aria-describedby={errors.email ? 'email-error' : undefined}
-          />
-          {errors.email && (
-            <p id="email-error" className="text-destructive text-xs mt-1 flex items-center gap-1">
-              <AlertTriangle className="h-3 w-3" />
-              {errors.email}
-            </p>
-          )}
+    return (
+      <div className="space-y-4">
+        <div className="text-center mb-4">
+          <KeyRound className="h-12 w-12 text-primary mx-auto mb-3" />
+          <h3 className="text-xl font-semibold mb-1">Récupération du mot de passe</h3>
+          <div className="flex justify-center gap-2 mt-2">
+            {stepLabels.map((label, i) => (
+              <div key={label} className="flex items-center gap-1">
+                <div className={cn(
+                  'w-6 h-6 rounded-full text-xs flex items-center justify-center font-bold',
+                  i <= currentStepIndex ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground'
+                )}>
+                  {i + 1}
+                </div>
+                {i < stepLabels.length - 1 && (
+                  <div className={cn('w-6 h-0.5', i < currentStepIndex ? 'bg-primary' : 'bg-muted')} />
+                )}
+              </div>
+            ))}
+          </div>
         </div>
-      </div>
 
-      <button
-        type="submit"
-        disabled={isLoading || !formData.email}
-        className={cn(
-          'w-full bg-primary text-primary-foreground py-3 rounded-xl',
-          'disabled:opacity-50 cursor-pointer'
+        {resetStep === 'email' && (
+          <div className="relative">
+            <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+            <input
+              type="email"
+              placeholder="Votre adresse e-mail"
+              value={formData.email}
+              onChange={(e) => handleInputChange('email', e.target.value)}
+              onBlur={() => handleFieldBlur('email')}
+              className={cn(
+                'w-full pl-10 pr-4 py-3 bg-muted/50 border rounded-xl',
+                errors.email ? 'border-destructive' : 'border-input'
+              )}
+              aria-label="Adresse e-mail"
+            />
+            {errors.email && (
+              <p className="text-destructive text-xs mt-1 flex items-center gap-1">
+                <AlertTriangle className="h-3 w-3" />{errors.email}
+              </p>
+            )}
+          </div>
         )}
-      >
-        <span className="flex items-center justify-center gap-2">
-          {isLoading ? (
-            <Loader2 className="h-5 w-5 animate-spin" />
-          ) : (
-            <>
-              <KeyRound className="h-5 w-5" />
-              Envoyer le lien
-            </>
-          )}
-        </span>
-      </button>
 
-      <div className="text-center">
+        {resetStep === 'otp' && (
+          <div>
+            <p className="text-muted-foreground text-sm text-center mb-3">
+              Code envoyé à <span className="font-medium">{formData.email}</span>
+            </p>
+            <input
+              type="text"
+              placeholder="Code à 6 chiffres"
+              value={resetCode}
+              onChange={(e) => setResetCode(keepOnlyDigits(e.target.value).slice(0, 6))}
+              className="w-full text-center py-3 px-4 bg-muted/50 border border-input rounded-xl text-2xl font-mono"
+              maxLength={6}
+              aria-label="Code de vérification"
+            />
+          </div>
+        )}
+
+        {resetStep === 'password' && (
+          <div className="space-y-3">
+            <div className="relative">
+              <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+              <input
+                type={showNewPassword ? 'text' : 'password'}
+                placeholder="Nouveau mot de passe"
+                value={resetNewPassword}
+                onChange={(e) => setResetNewPassword(e.target.value)}
+                className="w-full pl-10 pr-12 py-3 bg-muted/50 border border-input rounded-xl"
+                aria-label="Nouveau mot de passe"
+              />
+              <button
+                type="button"
+                onClick={() => setShowNewPassword((s) => !s)}
+                className="absolute right-3 top-1/2 transform -translate-y-1/2 text-muted-foreground"
+              >
+                {showNewPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+              </button>
+            </div>
+            <PasswordStrengthIndicator password={resetNewPassword} />
+            <div className="relative">
+              <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+              <input
+                type="password"
+                placeholder="Confirmer le mot de passe"
+                value={resetConfirmPassword}
+                onChange={(e) => setResetConfirmPassword(e.target.value)}
+                className="w-full pl-10 pr-4 py-3 bg-muted/50 border border-input rounded-xl"
+                aria-label="Confirmer le mot de passe"
+              />
+            </div>
+          </div>
+        )}
+
         <button
-          type="button"
-          onClick={() => setAuthMode('login')}
-          className="text-muted-foreground text-sm"
+          type="submit"
+          disabled={isLoading}
+          className={cn(
+            'w-full bg-primary text-primary-foreground py-3 rounded-xl disabled:opacity-50 cursor-pointer'
+          )}
         >
-          Retour à la <span className="text-primary font-medium cursor-pointer">connexion</span>
+          <span className="flex items-center justify-center gap-2">
+            {isLoading ? <Loader2 className="h-5 w-5 animate-spin" /> : (
+              resetStep === 'email' ? 'Envoyer le code' :
+              resetStep === 'otp' ? 'Vérifier le code' :
+              'Réinitialiser le mot de passe'
+            )}
+          </span>
         </button>
-      </div>
-    </div>
-  );
 
-  const renderVerificationForm = () => (
-    <div className="space-y-4">
-      <div className="text-center mb-6">
-        <Mail className="h-12 w-12 text-primary mx-auto mb-3" />
-        <h3 className="text-xl font-semibold mb-2">Vérifiez votre e-mail</h3>
-        <p className="text-muted-foreground text-sm">
-          Nous avons envoyé un code à 6 chiffres à{' '}
-          <span className="font-medium">{formData.email}</span>
-        </p>
-      </div>
-
-      <div>
-        <div className="relative">
-          <input
-            type="text"
-            placeholder="Entrez le code à 6 chiffres"
-            value={formData.verificationCode}
-            onChange={(e) => {
-              const value = keepOnlyDigits(e.target.value).slice(0, 6);
-              handleInputChange('verificationCode', value);
+        <div className="text-center">
+          <button
+            type="button"
+            onClick={() => {
+              if (resetStep === 'otp') { setResetStep('email'); return; }
+              if (resetStep === 'password') { setResetStep('otp'); return; }
+              setAuthMode('login');
+              setResetStep('email');
             }}
-            onBlur={() => handleFieldBlur('verificationCode')}
-            className={cn(
-              'w-full text-center py-3 px-4 bg-muted/50 border rounded-xl text-2xl font-mono',
-              errors.verificationCode ? 'border-destructive' : 'border-input'
-            )}
-            maxLength={6}
-            aria-label="Code de vérification"
-            aria-describedby={errors.verificationCode ? 'code-error' : undefined}
-          />
-
-          {errors.verificationCode && (
-            <p
-              id="code-error"
-              className="text-destructive text-xs mt-1 flex items-center gap-1 justify-center"
-            >
-              <AlertTriangle className="h-3 w-3" />
-              {errors.verificationCode}
-            </p>
-          )}
+            className="text-muted-foreground text-sm"
+          >
+            {resetStep === 'email'
+              ? <>Retour à la <span className="text-primary font-medium cursor-pointer">connexion</span></>
+              : <span className="text-primary font-medium cursor-pointer">Étape précédente</span>
+            }
+          </button>
         </div>
       </div>
+    );
+  };
 
-      <button
-        type="submit"
-        disabled={isLoading || formData.verificationCode.length !== 6}
-        className={cn(
-          'w-full bg-primary text-primary-foreground py-3 rounded-xl cursor-pointer',
-          'disabled:opacity-50'
-        )}
-      >
-        <span className="flex items-center justify-center gap-2">
-          {isLoading ? <Loader2 className="h-5 w-5 animate-spin" /> : 'Vérifier'}
-        </span>
-      </button>
-
-      <div className="text-center">
-        <button
-          type="button"
-          onClick={() => setRegistrationStep('details')}
-          className="text-primary text-sm"
-        >
-          Retour
-        </button>
-      </div>
-    </div>
-  );
-
-  const renderCompleteForm = () => (
-    <div className="text-center space-y-6">
-      <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-green-100 text-green-600">
-        <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-        </svg>
-      </div>
-
-      <div>
-        <h3 className="text-2xl font-bold mb-2">Bienvenue !</h3>
-        <p className="text-muted-foreground">Votre compte a été créé avec succès.</p>
-      </div>
-
-      <button
-        onClick={() => {
-          setAuthMode('login');
-          setRegistrationStep('details');
-          setSuccessMessage('');
-          onClose?.();
-        }}
-        className={cn('w-full bg-primary text-primary-foreground py-3 rounded-xl cursor-pointer')}
-      >
-        Se connecter
-      </button>
-    </div>
-  );
 
   const renderLoginSignupForm = () => (
     <div className="space-y-4">
@@ -759,8 +753,6 @@ export function AuthForm({
 
   const renderAuthContent = () => {
     if (authMode === 'reset') return renderResetForm();
-    if (authMode === 'signup' && registrationStep === 'verification') return renderVerificationForm();
-    if (authMode === 'signup' && registrationStep === 'complete') return renderCompleteForm();
     return renderLoginSignupForm();
   };
 
