@@ -27,6 +27,7 @@ services:
     environment:
       BACKEND_URL: http://backend:8080
       ENABLE_LOCAL_API_PROXY: "true"
+      JWT_SECRET: ${JWT_SECRET:-1234}
     ports:
       - "3000:3000"
     depends_on:
