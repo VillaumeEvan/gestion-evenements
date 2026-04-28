@@ -14,7 +14,12 @@ type FormNotice = {
   title: string;
   messages: string[];
 };
-
+async function getAuthenticatedEmail(): Promise<string | null> {
+  const res = await fetch("/api/auth/me");
+  if (!res.ok) return null;
+  const data = await res.json();
+  return typeof data.email === "string" ? data.email : null;
+}
 function formatDateForApi(date?: Date | null) {
   if (!date) return null;
   return date.toISOString().split("T")[0];
@@ -159,8 +164,7 @@ export default function Form3Page() {
 
       const createdEventId = result?.data?.event_id;
 
-      const organizerEmail =
-        localStorage.getItem("userEmail") || sessionStorage.getItem("userEmail");
+      const organizerEmail = await getAuthenticatedEmail();
 
       if (!createdEventId || !organizerEmail) {
         throw new Error("Impossible d'identifier l'event créé ou l'utilisateur connecté.");

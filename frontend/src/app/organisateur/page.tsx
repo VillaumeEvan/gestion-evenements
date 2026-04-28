@@ -81,10 +81,16 @@ function getRoleLabel(userRole?: string | null) {
   return "Vous êtes : Membre";
 }
 
-function getUserEmail() {
-  if (typeof window === "undefined") return null;
+// function getUserEmail() {
+//   if (typeof window === "undefined") return null;
 
-  return localStorage.getItem("userEmail") || sessionStorage.getItem("userEmail");
+//   return localStorage.getItem("userEmail") || sessionStorage.getItem("userEmail");
+// }
+async function getAuthenticatedEmail(): Promise<string | null> {
+  const res = await fetch("/api/auth/me");
+  if (!res.ok) return null;
+  const data = await res.json();
+  return typeof data.email === "string" ? data.email : null;
 }
 
 export default function OrganizerHomePage() {
@@ -99,8 +105,8 @@ export default function OrganizerHomePage() {
         setLoading(true);
         setError(null);
 
-        const userEmail = getUserEmail();
-
+        //const userEmail = getUserEmail();
+        const userEmail = await getAuthenticatedEmail();
         if (!userEmail) {
           setEvents([]);
           setError("Aucun utilisateur connecté.");

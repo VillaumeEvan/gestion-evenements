@@ -7,6 +7,19 @@ import db from "../db.js";
 const router = express.Router();
 const SECRET_KEY = process.env.JWT_SECRET || "1234";
 
+router.get("/me", (req, res) => {
+  try {
+    const token = req.cookies?.token;
+    if (!token) return res.status(401).json({ message: "Non authentifié." });
+
+    const decoded = jwt.verify(token, SECRET_KEY);
+    return res.json({ email: decoded.email, uuid: decoded.uuid });
+  } catch (error) {
+    console.error(error);
+    res.status(401).json({ message: "Token invalide." });
+  }
+});
+
 router.post("/register", async (req, res) => {
     try {
             const { email, password, name } = req.body;
