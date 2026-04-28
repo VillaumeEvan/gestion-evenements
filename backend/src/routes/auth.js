@@ -66,6 +66,29 @@ router.post("/login", async (req, res) => {
           }
 });
 
+router.post("/reset-password", async (req, res) => {
+    try {
+        const { email, newPassword } = req.body;
+
+        if (!email || !newPassword) {
+            return res.status(422).json({ message: "Email et nouveau mot de passe requis." });
+        }
+
+        const user = await db.oneOrNone('SELECT * FROM "user" WHERE user_email = $1', [email]);
+        if (!user) {
+            return res.status(400).json({ message: "Utilisateur non trouvé." });
+        }
+
+        const hashedPassword = await bcrypt.hash(newPassword, 10);
+        await db.none('UPDATE "user" SET user_pwd = $1 WHERE user_email = $2', [hashedPassword, email]);
+
+        res.json({ message: "Mot de passe mis à jour avec succès." });
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ message: "Erreur serveur." });
+    }
+});
+
 router.post("/logout", (req, res) => {
     res.clearCookie("token");
     res.json({ message: "Vous avez été déconnecté avec succès." });
