@@ -1,0 +1,2267 @@
+{
+  "info": {
+    "_postman_id": "b831501e-b251-42f9-96e3-189353c7a5b6",
+    "name": "Mif10-API-Test-suite-ECU",
+    "description": "### Welcome to Postman! This is your first collection. \n\nCollections are your starting point for building and testing APIs. You can use this one to:\n\n• Group related requests\n• Test your API in real-world scenarios\n• Document and share your requests\n\nUpdate the name and overview whenever you’re ready to make it yours.\n\n[Learn more about Postman Collections.](https://learning.postman.com/docs/collections/collections-overview/)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "50292231",
+    "_collection_link": "https://go.postman.co/collection/50292231-b831501e-b251-42f9-96e3-189353c7a5b6?source=collection_link"
+  },
+  "item": [
+    {
+      "name": "1 - User",
+      "item": [
+        {
+          "name": "Get all users 1",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {\r",
+                  "    pm.response.to.have.status(200);\r",
+                  "});\r",
+                  "pm.collectionVariables.set(\"user_count_1\", pm.response.json().count);\r",
+                  ""
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{adr}}/user",
+              "host": [
+                "{{adr}}"
+              ],
+              "path": [
+                "user"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "New user 1 - NOK",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 422\", function () {\r",
+                  "    pm.response.to.have.status(422);\r",
+                  "});\r",
+                  ""
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{adr}}/auth/register",
+              "host": [
+                "{{adr}}"
+              ],
+              "path": [
+                "auth",
+                "register"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "New user 2 - NOK",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 422\", function () {\r",
+                  "    pm.response.to.have.status(422);\r",
+                  "});\r",
+                  ""
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"email\":\"user.name@mail.com\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{adr}}/auth/register",
+              "host": [
+                "{{adr}}"
+              ],
+              "path": [
+                "auth",
+                "register"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "New user 3 - NOK",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 422\", function () {\r",
+                  "    pm.response.to.have.status(422);\r",
+                  "});\r",
+                  ""
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"email\":\"user.name@mail.com\",\r\n    \"name\":\"userTest1\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{adr}}/auth/register",
+              "host": [
+                "{{adr}}"
+              ],
+              "path": [
+                "auth",
+                "register"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "New user 4 - NOK",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 422\", function () {\r",
+                  "    pm.response.to.have.status(422);\r",
+                  "});\r",
+                  ""
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"email\":\"user.name@mail.com\",\r\n    \"name\":\"\",\r\n    \"password\":\"$2y$10$9O7RZHxenmi5g7H7hKRkGuGY.6kbHZ/AwkARMCMLvQItfdINvx3NK\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{adr}}/auth/register",
+              "host": [
+                "{{adr}}"
+              ],
+              "path": [
+                "auth",
+                "register"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "New user 5",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 201\", function () {\r",
+                  "    pm.response.to.have.status(201);\r",
+                  "});\r",
+                  "pm.collectionVariables.set(\"userUuid_1\", pm.response.json().data.user_uuid);\r",
+                  ""
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"email\":\"user.name@mail.com\",\r\n    \"name\":\"userTest1\",\r\n    \"password\":\"$2y$10$9O7RZHxenmi5g7H7hKRkGuGY.6kbHZ/AwkARMCMLvQItfdINvx3NK\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{adr}}/auth/register",
+              "host": [
+                "{{adr}}"
+              ],
+              "path": [
+                "auth",
+                "register"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get all users 2",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {\r",
+                  "    pm.response.to.have.status(200);\r",
+                  "});\r",
+                  "let user_count = pm.collectionVariables.get(\"user_count_1\")\r",
+                  "pm.test(\"Count has incremented\", function() {\r",
+                  "    pm.expect(pm.response.json().count).to.eql(user_count+1);\r",
+                  "})"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{adr}}/user",
+              "host": [
+                "{{adr}}"
+              ],
+              "path": [
+                "user"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "New user 6 - NOK",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 400\", function () {\r",
+                  "    pm.response.to.have.status(400);\r",
+                  "});\r",
+                  ""
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"email\":\"user.name@mail.com\",\r\n    \"name\":\"userTest2\",\r\n    \"password\":\"$2y$10$9O7RZHxenmi5g7H7hKRkGuGY.6kbHZ/AwkARMCMLvQItfdINvx3NK\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{adr}}/auth/register",
+              "host": [
+                "{{adr}}"
+              ],
+              "path": [
+                "auth",
+                "register"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "New user 7",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 201\", function () {\r",
+                  "    pm.response.to.have.status(201);\r",
+                  "});\r",
+                  "pm.collectionVariables.set(\"userUuid_2\", pm.response.json().data.user_uuid);\r",
+                  ""
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"email\":\"user2.name@mail.com\",\r\n    \"name\":\"userTest1\",\r\n    \"password\":\"$2y$10$9O7RZHxenmi5g7H7hKRkGuGY.6kbHZ/AwkARMCMLvQItfdINvx3NK\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{adr}}/auth/register",
+              "host": [
+                "{{adr}}"
+              ],
+              "path": [
+                "auth",
+                "register"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Check user info 1",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {\r",
+                  "    pm.response.to.have.status(200);\r",
+                  "});\r",
+                  "pm.test(\"User name is userTest1\", function () {\r",
+                  "    pm.expect(pm.response.json().user.user_name).to.eql(\"userTest1\");\r",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{adr}}/user/{{userUuid_1}}",
+              "host": [
+                "{{adr}}"
+              ],
+              "path": [
+                "user",
+                "{{userUuid_1}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Delete user 1 - NOK",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 404\", function () {\r",
+                  "    pm.response.to.have.status(404);\r",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{adr}}/user/useruuidrandom",
+              "host": [
+                "{{adr}}"
+              ],
+              "path": [
+                "user",
+                "useruuidrandom"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Delete user 2",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 204\", function () {\r",
+                  "    pm.response.to.have.status(204);\r",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{adr}}/user/{{userUuid_1}}",
+              "host": [
+                "{{adr}}"
+              ],
+              "path": [
+                "user",
+                "{{userUuid_1}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Delete user 3",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 204\", function () {\r",
+                  "    pm.response.to.have.status(204);\r",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{adr}}/user/{{userUuid_2}}",
+              "host": [
+                "{{adr}}"
+              ],
+              "path": [
+                "user",
+                "{{userUuid_2}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get all users 3",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {\r",
+                  "    pm.response.to.have.status(200);\r",
+                  "});\r",
+                  "let user_count = pm.collectionVariables.get(\"user_count_1\")\r",
+                  "pm.test(\"Count has decremented\", function() {\r",
+                  "    pm.expect(pm.response.json().count).to.eql(user_count);\r",
+                  "})"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{adr}}/user",
+              "host": [
+                "{{adr}}"
+              ],
+              "path": [
+                "user"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "2 - Event",
+      "item": [
+        {
+          "name": "New user 1",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 201\", function () {\r",
+                  "    pm.response.to.have.status(201);\r",
+                  "});\r",
+                  "pm.collectionVariables.set(\"userUuid_1\", pm.response.json().data.user_uuid);"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"email\":\"user1.name@mail.com\",\r\n    \"name\":\"userTest1\",\r\n    \"password\":\"$2y$10$9O7RZHxenmi5g7H7hKRkGuGY.6kbHZ/AwkARMCMLvQItfdINvxK1\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{adr}}/auth/register",
+              "host": [
+                "{{adr}}"
+              ],
+              "path": [
+                "auth",
+                "register"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "New user 2",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 201\", function () {\r",
+                  "    pm.response.to.have.status(201);\r",
+                  "});\r",
+                  "pm.collectionVariables.set(\"userUuid_2\", pm.response.json().data.user_uuid);"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"email\":\"user2.name@mail.com\",\r\n    \"name\":\"userTest2\",\r\n    \"password\":\"$2y$10$9O7RZHxenmi5g7H7hKRkGuGY.6kbHZ/AwkARMCMLvQItfdINvxK1\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{adr}}/auth/register",
+              "host": [
+                "{{adr}}"
+              ],
+              "path": [
+                "auth",
+                "register"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "New user 3",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 201\", function () {\r",
+                  "    pm.response.to.have.status(201);\r",
+                  "});\r",
+                  "pm.collectionVariables.set(\"userUuid_3\", pm.response.json().data.user_uuid);"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"email\":\"user3.name@mail.com\",\r\n    \"name\":\"userTest3\",\r\n    \"password\":\"$2y$10$9O7RZHxenmi5g7H7hKRkGuGY.6kbHZ/AwkARMCMLvQItfdINvxK1\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{adr}}/auth/register",
+              "host": [
+                "{{adr}}"
+              ],
+              "path": [
+                "auth",
+                "register"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get all events 1",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {\r",
+                  "    pm.response.to.have.status(200);\r",
+                  "});\r",
+                  ""
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{adr}}/project/all",
+              "host": [
+                "{{adr}}"
+              ],
+              "path": [
+                "project",
+                "all"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Create event 1 - NOK",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 422\", function () {\r",
+                  "    pm.response.to.have.status(422);\r",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{adr}}/project/",
+              "host": [
+                "{{adr}}"
+              ],
+              "path": [
+                "project",
+                ""
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Create event 2",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 201\", function () {\r",
+                  "    pm.response.to.have.status(201);\r",
+                  "});\r",
+                  "pm.collectionVariables.set(\"event_id_1\", pm.response.json().data.event_id);"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"name\":\"Projet Test de Fou\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{adr}}/project/",
+              "host": [
+                "{{adr}}"
+              ],
+              "path": [
+                "project",
+                ""
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Add owner",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 201\", function () {\r",
+                  "    pm.response.to.have.status(201);\r",
+                  "});\r",
+                  ""
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"userUuid\":\"{{userUuid_1}}\",\r\n    \"role\":\"owner\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{adr}}/project/{{event_id_1}}/member",
+              "host": [
+                "{{adr}}"
+              ],
+              "path": [
+                "project",
+                "{{event_id_1}}",
+                "member"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get all events 2",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {\r",
+                  "    pm.response.to.have.status(200);\r",
+                  "});\r",
+                  "let count = parseInt(pm.collectionVariables.get(\"count_1\"));\r",
+                  "\r",
+                  "count += 1;\r",
+                  "pm.test(\"Count has incremented\", function() {\r",
+                  "    pm.expect(pm.response.json().count).to.eql(count);\r",
+                  "})\r",
+                  ""
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{adr}}/project/all",
+              "host": [
+                "{{adr}}"
+              ],
+              "path": [
+                "project",
+                "all"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update 1",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {\r",
+                  "    pm.response.to.have.status(200);\r",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{adr}}/project/{{event_id_1}}",
+              "host": [
+                "{{adr}}"
+              ],
+              "path": [
+                "project",
+                "{{event_id_1}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update 2",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {\r",
+                  "    pm.response.to.have.status(200);\r",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"name\":\"Projet de fou 2\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{adr}}/project/{{event_id_1}}",
+              "host": [
+                "{{adr}}"
+              ],
+              "path": [
+                "project",
+                "{{event_id_1}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update 3 - NOK",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 422\", function () {\r",
+                  "    pm.response.to.have.status(422);\r",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"name\":\"Projet de fou 2\",\r\n    \"date_start\": \"2025-06-01 18:00:00\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{adr}}/project/{{event_id_1}}",
+              "host": [
+                "{{adr}}"
+              ],
+              "path": [
+                "project",
+                "{{event_id_1}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update 4",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {\r",
+                  "    pm.response.to.have.status(200);\r",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"date_start\": \"2026-06-01 18:00:00\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{adr}}/project/{{event_id_1}}",
+              "host": [
+                "{{adr}}"
+              ],
+              "path": [
+                "project",
+                "{{event_id_1}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update 5 - NOK",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 422\", function () {\r",
+                  "    pm.response.to.have.status(422);\r",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"date_end\": \"2025-05-01 18:00:00\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{adr}}/project/{{event_id_1}}",
+              "host": [
+                "{{adr}}"
+              ],
+              "path": [
+                "project",
+                "{{event_id_1}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update 6 - ! NOK",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 422\", function () {\r",
+                  "    pm.response.to.have.status(422);\r",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"date_end\": \"2026-05-01 16:00:00\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{adr}}/project/{{event_id_1}}",
+              "host": [
+                "{{adr}}"
+              ],
+              "path": [
+                "project",
+                "{{event_id_1}}"
+              ]
+            },
+            "description": "!!! : Ce test n'est pas supposé passer avec l'API actuelle : Il n'y a pas de tests pour la cohérence des dates"
+          },
+          "response": []
+        },
+        {
+          "name": "Update 7",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {\r",
+                  "    pm.response.to.have.status(200);\r",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"date_end\": \"2026-06-01 20:00:00\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{adr}}/project/{{event_id_1}}",
+              "host": [
+                "{{adr}}"
+              ],
+              "path": [
+                "project",
+                "{{event_id_1}}"
+              ]
+            },
+            "description": "Ce test n'est pas supposé passer avec l'API actuelle"
+          },
+          "response": []
+        },
+        {
+          "name": "Update 8 - NOK",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 422\", function () {\r",
+                  "    pm.response.to.have.status(422);\r",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"registration_date_start\": \"2025-05-15 18:00:00\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{adr}}/project/{{event_id_1}}",
+              "host": [
+                "{{adr}}"
+              ],
+              "path": [
+                "project",
+                "{{event_id_1}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update 9",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {\r",
+                  "    pm.response.to.have.status(200);\r",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"registration_date_start\": \"2026-05-15 18:00:00\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{adr}}/project/{{event_id_1}}",
+              "host": [
+                "{{adr}}"
+              ],
+              "path": [
+                "project",
+                "{{event_id_1}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update 10 - NOK",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 422\", function () {\r",
+                  "    pm.response.to.have.status(422);\r",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"registration_date_end\": \"2025-05-15 18:00:00\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{adr}}/project/{{event_id_1}}",
+              "host": [
+                "{{adr}}"
+              ],
+              "path": [
+                "project",
+                "{{event_id_1}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update 11 - ! NOK",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 422\", function () {\r",
+                  "    pm.response.to.have.status(422);\r",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"registration_date_end\": \"2026-05-15 16:00:00\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{adr}}/project/{{event_id_1}}",
+              "host": [
+                "{{adr}}"
+              ],
+              "path": [
+                "project",
+                "{{event_id_1}}"
+              ]
+            },
+            "description": "!!! : Ce test n'est pas supposé passer avec l'API actuelle : Il n'y a pas de tests pour la cohérence des dates"
+          },
+          "response": []
+        },
+        {
+          "name": "Update 12",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {\r",
+                  "    pm.response.to.have.status(200);\r",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"registration_date_end\": \"2026-05-25 20:00:00\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{adr}}/project/{{event_id_1}}",
+              "host": [
+                "{{adr}}"
+              ],
+              "path": [
+                "project",
+                "{{event_id_1}}"
+              ]
+            },
+            "description": "Ce test n'est pas supposé passer avec l'API actuelle"
+          },
+          "response": []
+        },
+        {
+          "name": "Update 13 - ! NOK",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 422\", function () {\r",
+                  "    pm.response.to.have.status(422);\r",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"registration_date_start\": \"2026-07-01 18:00:00\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{adr}}/project/{{event_id_1}}",
+              "host": [
+                "{{adr}}"
+              ],
+              "path": [
+                "project",
+                "{{event_id_1}}"
+              ]
+            },
+            "description": "Ce test n'est pas supposé passer avec l'API actuelle"
+          },
+          "response": []
+        },
+        {
+          "name": "Update 14 - ! NOK",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 422\", function () {\r",
+                  "    pm.response.to.have.status(422);\r",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"date_start\": \"2026-07-01 18:00:00\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{adr}}/project/{{event_id_1}}",
+              "host": [
+                "{{adr}}"
+              ],
+              "path": [
+                "project",
+                "{{event_id_1}}"
+              ]
+            },
+            "description": "Ce test n'est pas supposé passer avec l'API actuelle"
+          },
+          "response": []
+        },
+        {
+          "name": "Update 15",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {\r",
+                  "    pm.response.to.have.status(200);\r",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"name\":\"Projet de fou 1\",\r\n    \"date_start\": \"2026-07-01 18:00:00\",\r\n    \"date_end\": \"2026-07-01 22:00:00\",\r\n    \"registration_date_start\": \"2026-06-01 18:00:00\",\r\n    \"registration_date_end\": \"2026-06-15 18:00:00\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{adr}}/project/{{event_id_1}}",
+              "host": [
+                "{{adr}}"
+              ],
+              "path": [
+                "project",
+                "{{event_id_1}}"
+              ]
+            },
+            "description": "Ce test n'est pas supposé passer avec l'API actuelle"
+          },
+          "response": []
+        },
+        {
+          "name": "Add member 1 - NOK",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 422\", function () {\r",
+                  "    pm.response.to.have.status(422);\r",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{adr}}/project/{{event_id_1}}/member",
+              "host": [
+                "{{adr}}"
+              ],
+              "path": [
+                "project",
+                "{{event_id_1}}",
+                "member"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Add member 2 - NOK",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 422\", function () {\r",
+                  "    pm.response.to.have.status(422);\r",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"userUuid\": \"\"\r\n}"
+            },
+            "url": {
+              "raw": "{{adr}}/project/{{event_id_1}}/member",
+              "host": [
+                "{{adr}}"
+              ],
+              "path": [
+                "project",
+                "{{event_id_1}}",
+                "member"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Add member 3 - NOK",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"userUuid\": \"{{userUuid_1}}\",\r\n    \"role\":\"member\"\r\n}"
+            },
+            "url": {
+              "raw": "{{adr}}/project/{{event_id_1}}/member",
+              "host": [
+                "{{adr}}"
+              ],
+              "path": [
+                "project",
+                "{{event_id_1}}",
+                "member"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Add member 4",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {\r",
+                  "    pm.response.to.have.status(200);\r",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"userUuid\": \"{{userUuid_2}}\",\r\n    \"role\":\"member\"\r\n}"
+            },
+            "url": {
+              "raw": "{{adr}}/project/{{event_id_1}}/member",
+              "host": [
+                "{{adr}}"
+              ],
+              "path": [
+                "project",
+                "{{event_id_1}}",
+                "member"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get owner's event",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {\r",
+                  "    pm.response.to.have.status(200);\r",
+                  "});\r",
+                  "pm.test(\"Owner has event Projet de fou\", function() {\r",
+                  "    pm.expect(pm.response.json().data[0].event_name).to.eql(\"Projet de fou 1\");\r",
+                  "})"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          },
+          "request": {
+            "method": "GET",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": ""
+            },
+            "url": {
+              "raw": "{{adr}}/user/{{userUuid_1}}/event/",
+              "host": [
+                "{{adr}}"
+              ],
+              "path": [
+                "user",
+                "{{userUuid_1}}",
+                "event",
+                ""
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get member's event",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {\r",
+                  "    pm.response.to.have.status(200);\r",
+                  "});\r",
+                  "pm.test(\"Owner has event Projet de fou\", function() {\r",
+                  "    pm.expect(pm.response.json().data[0].event_name).to.eql(\"Projet de fou 1\");\r",
+                  "})"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          },
+          "request": {
+            "method": "GET",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": ""
+            },
+            "url": {
+              "raw": "{{adr}}/user/{{userUuid_2}}/event/",
+              "host": [
+                "{{adr}}"
+              ],
+              "path": [
+                "user",
+                "{{userUuid_2}}",
+                "event",
+                ""
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Delete event 1",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {\r",
+                  "    pm.response.to.have.status(200);\r",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{adr}}/project/{{event_id_1}}",
+              "host": [
+                "{{adr}}"
+              ],
+              "path": [
+                "project",
+                "{{event_id_1}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get all events 3",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {\r",
+                  "    pm.response.to.have.status(200);\r",
+                  "});\r",
+                  "let count = parseInt(pm.collectionVariables.get(\"count_1\"));\r",
+                  "pm.test(\"Count has decremented\", function() {\r",
+                  "    pm.expect(pm.response.json().count).to.eql(count);\r",
+                  "})\r",
+                  ""
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{adr}}/project/all",
+              "host": [
+                "{{adr}}"
+              ],
+              "path": [
+                "project",
+                "all"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Delete user 1",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 204\", function () {\r",
+                  "    pm.response.to.have.status(204);\r",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{adr}}/user/{{userUuid_1}}",
+              "host": [
+                "{{adr}}"
+              ],
+              "path": [
+                "user",
+                "{{userUuid_1}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Delete user 2",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 204\", function () {\r",
+                  "    pm.response.to.have.status(204);\r",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{adr}}/user/{{userUuid_2}}",
+              "host": [
+                "{{adr}}"
+              ],
+              "path": [
+                "user",
+                "{{userUuid_2}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Delete user 3",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 204\", function () {\r",
+                  "    pm.response.to.have.status(204);\r",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{adr}}/user/{{userUuid_3}}",
+              "host": [
+                "{{adr}}"
+              ],
+              "path": [
+                "user",
+                "{{userUuid_3}}"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "3 - Channel",
+      "item": [
+        {
+          "name": "New user 1",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 201\", function () {\r",
+                  "    pm.response.to.have.status(201);\r",
+                  "});\r",
+                  "pm.collectionVariables.set(\"userUuid_1\", pm.response.json().data.user_uuid);"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"email\":\"user1.name@mail.com\",\r\n    \"name\":\"userTest1\",\r\n    \"password\":\"$2y$10$9O7RZHxenmi5g7H7hKRkGuGY.6kbHZ/AwkARMCMLvQItfdINvxK1\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{adr}}/auth/register",
+              "host": [
+                "{{adr}}"
+              ],
+              "path": [
+                "auth",
+                "register"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "New user 2",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 201\", function () {\r",
+                  "    pm.response.to.have.status(201);\r",
+                  "});\r",
+                  "pm.collectionVariables.set(\"userUuid_2\", pm.response.json().data.user_uuid);"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"email\":\"user2.name@mail.com\",\r\n    \"name\":\"userTest2\",\r\n    \"password\":\"$2y$10$9O7RZHxenmi5g7H7hKRkGuGY.6kbHZ/AwkARMCMLvQItfdINvxK1\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{adr}}/auth/register",
+              "host": [
+                "{{adr}}"
+              ],
+              "path": [
+                "auth",
+                "register"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Create event 2",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 201\", function () {\r",
+                  "    pm.response.to.have.status(201);\r",
+                  "});\r",
+                  "pm.collectionVariables.set(\"event_id_1\", pm.response.json().data.event_id);"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"name\":\"Projet Test de Fou\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{adr}}/project/",
+              "host": [
+                "{{adr}}"
+              ],
+              "path": [
+                "project",
+                ""
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Add owner",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 201\", function () {\r",
+                  "    pm.response.to.have.status(201);\r",
+                  "});\r",
+                  ""
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"userUuid\":\"{{userUuid_1}}\",\r\n    \"role\":\"owner\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{adr}}/project/{{event_id_1}}/member",
+              "host": [
+                "{{adr}}"
+              ],
+              "path": [
+                "project",
+                "{{event_id_1}}",
+                "member"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "New Request",
+          "request": {
+            "method": "GET",
+            "header": []
+          },
+          "response": []
+        },
+        {
+          "name": "Delete user 1",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 204\", function () {\r",
+                  "    pm.response.to.have.status(204);\r",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{adr}}/user/{{userUuid_1}}",
+              "host": [
+                "{{adr}}"
+              ],
+              "path": [
+                "user",
+                "{{userUuid_1}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Delete user 2",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 204\", function () {\r",
+                  "    pm.response.to.have.status(204);\r",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{adr}}/user/{{userUuid_2}}",
+              "host": [
+                "{{adr}}"
+              ],
+              "path": [
+                "user",
+                "{{userUuid_2}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Delete event 1",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {\r",
+                  "    pm.response.to.have.status(200);\r",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{adr}}/project/{{event_id_1}}",
+              "host": [
+                "{{adr}}"
+              ],
+              "path": [
+                "project",
+                "{{event_id_1}}"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "packages": {},
+        "requests": {},
+        "exec": [
+          ""
+        ]
+      }
+    },
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "packages": {},
+        "requests": {},
+        "exec": [
+          ""
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "adr",
+      "value": ""
+    },
+    {
+      "key": "event_id_1",
+      "value": ""
+    },
+    {
+      "key": "count_1",
+      "value": ""
+    },
+    {
+      "key": "user_count_1",
+      "value": ""
+    },
+    {
+      "key": "userUuid_1",
+      "value": ""
+    },
+    {
+      "key": "userUuid_2",
+      "value": ""
+    },
+    {
+      "key": "userUuid_3",
+      "value": ""
+    }
+  ]
+}

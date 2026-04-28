@@ -72,12 +72,14 @@ sonarqube:
     key: "${CI_JOB_NAME}"
     paths:
       - .sonar/cache
+  dependencies:
+    - test_backend
+    - test_frontend
   script:
     - sonar-scanner
   allow_failure: true
   only:
     - main
-    - develop
 
 deploy_vm:
   stage: deploy
@@ -93,6 +95,11 @@ deploy_vm:
     - chmod 600 ~/.ssh/id_rsa
     - ssh-keyscan -H "$VM_HOST" >> ~/.ssh/known_hosts
   script:
-    - ssh $VM_USER@$VM_HOST "rm -rf $DEPLOY_PATH/.npm $DEPLOY_PATH/frontend/.next $DEPLOY_PATH/backend/node_modules"
-    - rsync -az --delete --exclude '.git' --exclude '.npm' --exclude 'node_modules' --exclude 'backend/node_modules' ./ $VM_USER@$VM_HOST:$DEPLOY_PATH
-    - ssh $VM_USER@$VM_HOST "cd $DEPLOY_PATH && (cd backend && npm ci --no-audit --no-fund) && sudo -n /usr/bin/systemctl restart mif10-backend mif10-frontend"
+    - ssh $VM_USER@$VM_HOST "rm -rf \$HOME/.npm/* $DEPLOY_PATH/backend/node_modules $DEPLOY_PATH/frontend/node_modules $DEPLOY_PATH/frontend/.next"
+    - rsync -az --delete --exclude '.git' --exclude '.npm' --exclude 'node_modules' ./ $VM_USER@$VM_HOST:$DEPLOY_PATH
+    - ssh $VM_USER@$VM_HOST "cd $DEPLOY_PATH/backend && npm ci --omit=dev --no-audit --no-fund"
+    - ssh $VM_USER@$VM_HOST "cd $DEPLOY_PATH/frontend && npm ci --omit=dev --no-audit --no-fund"
+    - ssh $VM_USER@$VM_HOST "sudo -n /usr/bin/systemctl restart mif10-backend"
+    - ssh $VM_USER@$VM_HOST "sudo -n /usr/bin/systemctl restart mif10-frontend"
+    - ssh $VM_USER@$VM_HOST "sudo -n /usr/bin/systemctl is-active --quiet mif10-backend"
+    - ssh $VM_USER@$VM_HOST "sudo -n /usr/bin/systemctl is-active --quiet mif10-frontend"
