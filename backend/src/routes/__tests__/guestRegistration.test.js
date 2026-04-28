@@ -18,7 +18,6 @@ const app = express()
 app.use(express.json())
 app.use(router)
 
-// Crée une erreur QueryResultError (simulé "aucune ligne trouvée")
 const makeQRE = () => {
   const err = Object.create(pgPromise.errors.QueryResultError.prototype)
   err.message = 'No data returned from the query.'
@@ -32,8 +31,8 @@ beforeEach(() => jest.clearAllMocks())
 describe('POST /api/guest/', () => {
   it('crée un invité - 201', async () => {
     db.none
-      .mockResolvedValueOnce(undefined) // SELECT: email non trouvé
-      .mockResolvedValueOnce(undefined) // INSERT
+      .mockResolvedValueOnce(undefined)
+      .mockResolvedValueOnce(undefined)
     const res = await request(app)
       .post('/api/guest/')
       .send({ guest_email: 'test@example.com', guest_name: 'Alice', guest_surname: 'Test' })
@@ -51,11 +50,19 @@ describe('POST /api/guest/', () => {
   })
 
   it('données manquantes (guest_name null) - 422', async () => {
-    db.none.mockResolvedValueOnce(undefined) // SELECT passe
+    db.none.mockResolvedValueOnce(undefined)
     const res = await request(app)
       .post('/api/guest/')
       .send({ guest_email: 'test@example.com', guest_name: null, guest_surname: 'Test' })
     expect(res.status).toBe(422)
+  })
+
+  it('erreur serveur non-QRE - 500', async () => {
+    db.none.mockRejectedValueOnce(new Error('DB down'))
+    const res = await request(app)
+      .post('/api/guest/')
+      .send({ guest_email: 'test@example.com', guest_name: 'A', guest_surname: 'B' })
+    expect(res.status).toBe(500)
   })
 })
 
@@ -75,6 +82,12 @@ describe('GET /api/guest/:uuid', () => {
     const res = await request(app).get('/api/guest/wrong-uuid')
     expect(res.status).toBe(400)
     expect(res.body.details).toMatch(/does not exists/)
+  })
+
+  it('erreur serveur non-QRE - 500', async () => {
+    db.one.mockRejectedValueOnce(new Error('DB down'))
+    const res = await request(app).get('/api/guest/uuid-123')
+    expect(res.status).toBe(500)
   })
 })
 
@@ -98,6 +111,14 @@ describe('PUT /api/guest/:uuid', () => {
     expect(res.status).toBe(422)
     expect(res.body.details).toMatch(/does not exists/)
   })
+
+  it('erreur serveur non-QRE - 500', async () => {
+    db.one.mockRejectedValueOnce(new Error('DB down'))
+    const res = await request(app)
+      .put('/api/guest/uuid-123')
+      .send({ guest_name: 'X', guest_surname: 'Y' })
+    expect(res.status).toBe(500)
+  })
 })
 
 // ─────────────── DELETE /api/guest/:uuid ───────────────
@@ -106,9 +127,9 @@ describe('DELETE /api/guest/:uuid', () => {
   it('supprime le guest - 204', async () => {
     db.one.mockResolvedValueOnce({ guest_uuid: 'uuid-123' })
     db.none
-      .mockResolvedValueOnce(undefined) // delete participations
-      .mockResolvedValueOnce(undefined) // delete registrations
-      .mockResolvedValueOnce(undefined) // delete guest
+      .mockResolvedValueOnce(undefined)
+      .mockResolvedValueOnce(undefined)
+      .mockResolvedValueOnce(undefined)
     const res = await request(app).delete('/api/guest/uuid-123')
     expect(res.status).toBe(204)
   })
@@ -119,6 +140,12 @@ describe('DELETE /api/guest/:uuid', () => {
     expect(res.status).toBe(422)
     expect(res.body.details).toMatch(/does not exists/)
   })
+
+  it('erreur serveur non-QRE - 500', async () => {
+    db.one.mockRejectedValueOnce(new Error('DB down'))
+    const res = await request(app).delete('/api/guest/uuid-123')
+    expect(res.status).toBe(500)
+  })
 })
 
 // ─────────────── POST /api/event/:id/registration/:guestUuid ───────────────
@@ -126,8 +153,8 @@ describe('DELETE /api/guest/:uuid', () => {
 describe('POST /api/event/:eventId/registration/:guestUuid', () => {
   it('crée une inscription - 201', async () => {
     db.one
-      .mockResolvedValueOnce({ event_id: 1, guest_uuid: 'uuid-1' }) // event + guest existent
-      .mockResolvedValueOnce({ registration_id: 42 })                // INSERT RETURNING
+      .mockResolvedValueOnce({ event_id: 1, guest_uuid: 'uuid-1' })
+      .mockResolvedValueOnce({ registration_id: 42 })
     const res = await request(app)
       .post('/api/event/1/registration/uuid-1')
       .send({ registration_doc_path: 'doc.pdf', registration_message: 'ok' })
@@ -142,6 +169,24 @@ describe('POST /api/event/:eventId/registration/:guestUuid', () => {
       .send({ registration_doc_path: 'doc.pdf', registration_message: 'ok' })
     expect(res.status).toBe(400)
     expect(res.body.details).toMatch(/does not exists/)
+  })
+
+  it('erreur serveur non-QRE - 500', async () => {
+    db.one.mockRejectedValueOnce(new Error('DB down'))
+    const res = await request(app)
+      .post('/api/event/1/registration/uuid-1')
+      .send({ registration_doc_path: 'doc.pdf', registration_message: 'ok' })
+    expect(res.status).toBe(500)
+  })
+
+  it('erreur interne INSERT - 500', async () => {
+    db.one
+      .mockResolvedValueOnce({ event_id: 1, guest_uuid: 'uuid-1' })
+      .mockRejectedValueOnce(new Error('INSERT failed'))
+    const res = await request(app)
+      .post('/api/event/1/registration/uuid-1')
+      .send({ registration_doc_path: 'doc.pdf', registration_message: 'ok' })
+    expect(res.status).toBe(500)
   })
 })
 
@@ -165,6 +210,23 @@ describe('PUT /api/registration/:registrationId', () => {
     expect(res.status).toBe(400)
     expect(res.body.details).toMatch(/does not exists/)
   })
+
+  it('erreur serveur non-QRE - 500', async () => {
+    db.one.mockRejectedValueOnce(new Error('DB down'))
+    const res = await request(app)
+      .put('/api/registration/42')
+      .send({ registration_status: 'confirmed' })
+    expect(res.status).toBe(500)
+  })
+
+  it('erreur interne UPDATE - 500', async () => {
+    db.one.mockResolvedValueOnce({ registration_id: 42 })
+    db.none.mockRejectedValueOnce(new Error('UPDATE failed'))
+    const res = await request(app)
+      .put('/api/registration/42')
+      .send({ registration_status: 'refused' })
+    expect(res.status).toBe(500)
+  })
 })
 
 // ─────────────── POST /api/registration/:id (participation) ───────────────
@@ -187,6 +249,23 @@ describe('POST /api/registration/:registrationId (participation)', () => {
     expect(res.status).toBe(400)
     expect(res.body.details).toMatch(/does not exists/)
   })
+
+  it('erreur serveur non-QRE - 500', async () => {
+    db.one.mockRejectedValueOnce(new Error('DB down'))
+    const res = await request(app)
+      .post('/api/registration/42')
+      .send({ participation_rating: 5, participation_comment: 'ok' })
+    expect(res.status).toBe(500)
+  })
+
+  it('erreur interne INSERT participation - 500', async () => {
+    db.one.mockResolvedValueOnce({ registration_id: 42 })
+    db.none.mockRejectedValueOnce(new Error('INSERT failed'))
+    const res = await request(app)
+      .post('/api/registration/42')
+      .send({ participation_rating: 5, participation_comment: 'ok' })
+    expect(res.status).toBe(500)
+  })
 })
 
 // ─────────────── GET /api/event/:id/registration ───────────────
@@ -206,6 +285,19 @@ describe('GET /api/event/:eventId/registration', () => {
     expect(res.status).toBe(400)
     expect(res.body.details).toMatch(/does not exists/)
   })
+
+  it('erreur serveur non-QRE - 500', async () => {
+    db.one.mockRejectedValueOnce(new Error('DB down'))
+    const res = await request(app).get('/api/event/1/registration')
+    expect(res.status).toBe(500)
+  })
+
+  it('erreur interne manyOrNone - 500', async () => {
+    db.one.mockResolvedValueOnce({ event_id: 1 })
+    db.manyOrNone.mockRejectedValueOnce(new Error('DB down'))
+    const res = await request(app).get('/api/event/1/registration')
+    expect(res.status).toBe(500)
+  })
 })
 
 // ─────────────── GET /api/event/:id/participation ───────────────
@@ -224,5 +316,18 @@ describe('GET /api/event/:eventId/participation', () => {
     const res = await request(app).get('/api/event/99999/participation')
     expect(res.status).toBe(400)
     expect(res.body.details).toMatch(/does not exists/)
+  })
+
+  it('erreur serveur non-QRE - 500', async () => {
+    db.one.mockRejectedValueOnce(new Error('DB down'))
+    const res = await request(app).get('/api/event/1/participation')
+    expect(res.status).toBe(500)
+  })
+
+  it('erreur interne manyOrNone - 500', async () => {
+    db.one.mockResolvedValueOnce({ event_id: 1 })
+    db.manyOrNone.mockRejectedValueOnce(new Error('DB down'))
+    const res = await request(app).get('/api/event/1/participation')
+    expect(res.status).toBe(500)
   })
 })

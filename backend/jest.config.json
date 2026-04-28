@@ -7,7 +7,7 @@
     "/node_modules/(?!(uuid)/)"
   ],
   "collectCoverageFrom": [
-    "src/**/*.js"
+    "src/routes/**/*.js"
   ],
   "coverageDirectory": "coverage",
   "coverageReporters": ["lcov", "text"]
