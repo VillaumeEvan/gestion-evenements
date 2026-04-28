@@ -129,19 +129,20 @@ router.delete("/:eventId/user", async (req, res) => {
 // CRÉER UN NOUVEL EVENT
 router.post("/", async (req, res) => {
     try {
-    const {
-    name,
-    date_start,
-    date_end,
-    place,
-    description,
-    registration_date_start,
-    registration_date_end,
-    event_max_regist_number,
-    } = req.body;
+        const {
+        user_uuid,
+        name,
+        date_start,
+        date_end,
+        place,
+        description,
+        registration_date_start,
+        registration_date_end,
+        event_max_regist_number,
+        } = req.body;
 
-        if (name == null || name == "")  {
-            return res.status(422).json({message:"Name attribute can't be null"});
+        if (name == null || name == "" || user_uuid == null || user_uuid == "")  {
+            return res.status(422).json({message:"Attributes name and user_uuid can't be null."});
         }
 
         const query = `
@@ -157,6 +158,11 @@ router.post("/", async (req, res) => {
         const newEvent = await db.one(query, [
             name, date_start, date_end, place, description, registration_date_start, registration_date_end, event_max_regist_number
         ]);
+        console.log("user_uuid",user_uuid);
+        console.log(newEvent);
+
+        db.none("INSERT INTO userevent (user_uuid, event_id, user_role) "
+            + "VALUES ($1, $2, 'owner') ON CONFLICT DO NOTHING;", [user_uuid, Number.parseInt(newEvent.event_id)]);
 
         res.status(201).json({
             success: true,
