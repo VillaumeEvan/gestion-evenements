@@ -14,12 +14,7 @@ type FormNotice = {
   title: string;
   messages: string[];
 };
-async function getAuthenticatedEmail(): Promise<string | null> {
-  const res = await fetch("/api/auth/me");
-  if (!res.ok) return null;
-  const data = await res.json();
-  return typeof data.email === "string" ? data.email : null;
-}
+
 function formatDateForApi(date?: Date | null) {
   if (!date) return null;
   return date.toISOString().split("T")[0];
@@ -164,31 +159,27 @@ export default function Form3Page() {
 
       const createdEventId = result?.data?.event_id;
 
-      const organizerEmail = await getAuthenticatedEmail();
+      const meRes = await fetch("/api/auth/me");
+      const meData = meRes.ok ? await meRes.json() : null;
+      const organizerEmail = typeof meData?.email === "string" ? meData.email : null;
 
-      if (!createdEventId || !organizerEmail) {
-        throw new Error("Impossible d'identifier l'event créé ou l'utilisateur connecté.");
-      }
+      if (createdEventId && organizerEmail) {
+        const organizerSession = await fetchBackendJson<{ data?: { userId?: string } }>(
+          `/api/organizer/session?email=${encodeURIComponent(organizerEmail)}`
+        );
 
-      const organizerSession = await fetchBackendJson<{ data?: { userId?: string } }>(
-        `/api/organizer/session?email=${encodeURIComponent(organizerEmail)}`
-      );
+        if (!organizerSession.data?.userId) {
+          throw new Error("Impossible d'identifier l'organisateur connecté.");
+        }
 
-      if (!organizerSession.data?.userId) {
-        throw new Error("Impossible d'identifier l'organisateur connecté.");
-      }
-
-      const addMemberResponse = await fetchBackendJson(`/api/project/${createdEventId}/member`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          userUuid: organizerSession.data.userId,
-          role: "owner",
-        }),
-      });
-
-      if (!addMemberResponse) {
-        throw new Error("Impossible d'ajouter l'organisateur à l'événement.");
+        await fetchBackendJson(`/api/project/${createdEventId}/member`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            userUuid: organizerSession.data.userId,
+            role: "owner",
+          }),
+        });
       }
 
       setNotice({

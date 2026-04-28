@@ -81,12 +81,7 @@ function getRoleLabel(userRole?: string | null) {
   return "Vous êtes : Membre";
 }
 
-// function getUserEmail() {
-//   if (typeof window === "undefined") return null;
-
-//   return localStorage.getItem("userEmail") || sessionStorage.getItem("userEmail");
-// }
-async function getAuthenticatedEmail(): Promise<string | null> {
+async function getUserEmail(): Promise<string | null> {
   const res = await fetch("/api/auth/me");
   if (!res.ok) return null;
   const data = await res.json();
@@ -105,8 +100,8 @@ export default function OrganizerHomePage() {
         setLoading(true);
         setError(null);
 
-        //const userEmail = getUserEmail();
-        const userEmail = await getAuthenticatedEmail();
+        const userEmail = await getUserEmail();
+
         if (!userEmail) {
           setEvents([]);
           setError("Aucun utilisateur connecté.");
