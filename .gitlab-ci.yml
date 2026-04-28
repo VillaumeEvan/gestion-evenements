@@ -50,6 +50,7 @@ build_frontend:
     - npm install --no-save lightningcss-linux-x64-gnu @tailwindcss/oxide-linux-x64-gnu
     - npm run lint
     - npm run build
+    - rm -rf .next/cache
   artifacts:
     paths:
       - frontend/.next
@@ -101,6 +102,7 @@ deploy_vm:
     - rsync -az --delete --exclude '.git' --exclude '.npm' --exclude 'node_modules' ./ $VM_USER@$VM_HOST:$DEPLOY_PATH
     - ssh $VM_USER@$VM_HOST "cd $DEPLOY_PATH/backend && npm ci --omit=dev --no-audit --no-fund"
     - ssh $VM_USER@$VM_HOST "cd $DEPLOY_PATH/frontend && npm ci --omit=dev --no-audit --no-fund"
+    - ssh $VM_USER@$VM_HOST "rm -rf \$HOME/.npm/* $DEPLOY_PATH/frontend/.next/cache $DEPLOY_PATH/frontend/node_modules/.cache $DEPLOY_PATH/backend/node_modules/.cache"
     - ssh $VM_USER@$VM_HOST "sudo -n /usr/bin/systemctl restart mif10-backend"
     - ssh $VM_USER@$VM_HOST "sudo -n /usr/bin/systemctl restart mif10-frontend"
     - ssh $VM_USER@$VM_HOST "sudo -n /usr/bin/systemctl is-active --quiet mif10-backend"
