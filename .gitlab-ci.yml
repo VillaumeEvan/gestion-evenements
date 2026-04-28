@@ -105,5 +105,5 @@ deploy_vm:
     - ssh $VM_USER@$VM_HOST "rm -rf \$HOME/.npm/* $DEPLOY_PATH/frontend/.next/cache $DEPLOY_PATH/frontend/node_modules/.cache $DEPLOY_PATH/backend/node_modules/.cache"
     - ssh $VM_USER@$VM_HOST "sudo -n /usr/bin/systemctl restart mif10-backend"
     - ssh $VM_USER@$VM_HOST "sudo -n /usr/bin/systemctl restart mif10-frontend"
-    - ssh $VM_USER@$VM_HOST "sudo -n /usr/bin/systemctl is-active --quiet mif10-backend"
-    - ssh $VM_USER@$VM_HOST "sudo -n /usr/bin/systemctl is-active --quiet mif10-frontend"
+    - ssh $VM_USER@$VM_HOST "/usr/bin/systemctl is-active --quiet mif10-backend"
+    - ssh $VM_USER@$VM_HOST "/usr/bin/systemctl is-active --quiet mif10-frontend"
