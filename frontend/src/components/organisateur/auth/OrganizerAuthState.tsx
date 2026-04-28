@@ -39,17 +39,18 @@ function getCurrentEventId() {
   return params.get("id");
 }
 
-function getCurrentUserEmail() {
-  if (typeof window === "undefined") return null;
-
-  return localStorage.getItem("userEmail") || sessionStorage.getItem("userEmail");
+async function getAuthenticatedEmail(): Promise<string | null> {
+  const res = await fetch("/api/auth/me");
+  if (!res.ok) return null;
+  const data = await res.json();
+  return typeof data.email === "string" ? data.email : null;
 }
 
 async function fetchOrganizerSession(
   providedEventId?: string | null
 ): Promise<OrganizerAuthSession> {
   const eventId = providedEventId ?? getCurrentEventId();
-  const userEmail = getCurrentUserEmail();
+  const userEmail = await getAuthenticatedEmail();
 
   if (!userEmail) {
     return FALLBACK_SESSION;

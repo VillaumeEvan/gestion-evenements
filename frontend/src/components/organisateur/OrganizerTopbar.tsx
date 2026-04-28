@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Bell, Calendar, LogOut, Menu, X } from "lucide-react";
 import { useState } from "react";
-import { buildBackendUrl } from "@/lib/backend";
 import {
   getRoleLabel,
   useOrganizerAuth,
@@ -40,29 +39,8 @@ export function OrganizerTopbar({
     setLogoutError(null);
 
     try {
-      const response = await fetch(buildBackendUrl("/api/auth/logout"), {
-        method: "POST",
-        credentials: "include",
-      });
-
-      if (!response.ok) {
-        const payload = await response.json().catch(() => ({}));
-        throw new Error(
-          typeof payload?.message === "string"
-            ? payload.message
-            : "La déconnexion a échoué."
-        );
-      }
-
-      localStorage.removeItem("userEmail");
-      sessionStorage.removeItem("userEmail");
-
-      localStorage.removeItem("authToken");
-      localStorage.removeItem("organizerSession");
-      sessionStorage.removeItem("authToken");
-      sessionStorage.removeItem("organizerSession");
-
-      router.push("/");
+      await fetch("/api/auth/logout", { method: "POST" });
+      router.push("/auth");
       router.refresh();
     } catch (error) {
       setLogoutError(
