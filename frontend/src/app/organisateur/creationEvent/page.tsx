@@ -159,8 +159,9 @@ export default function Form3Page() {
 
       const createdEventId = result?.data?.event_id;
 
-      const organizerEmail =
-        localStorage.getItem("userEmail") || sessionStorage.getItem("userEmail");
+      const meRes = await fetch("/api/auth/me");
+      const meData = meRes.ok ? await meRes.json() : null;
+      const organizerEmail = typeof meData?.email === "string" ? meData.email : null;
 
       if (createdEventId && organizerEmail) {
         const organizerSession = await fetchBackendJson<{ data?: { userId?: string } }>(
