@@ -21,10 +21,18 @@ interface Event {
   registeredCount: number;
 }
 
+function parseLocalDate(dateStr: string): Date {
+  const clean = dateStr.replace('Z', '').split('.')[0];
+  const [datePart, timePart] = clean.split('T');
+  const [year, month, day] = datePart.split('-').map(Number);
+  const [hours, minutes, seconds] = (timePart || '00:00:00').split(':').map(Number);
+  return new Date(year, month - 1, day, hours, minutes, seconds);
+}
+
 function getEventStatus(event: Event): 'open' | 'closed' | 'full' {
   const now = new Date();
-  const registrationEnd = new Date(event.registration_date_end);
-  const registrationStart = new Date(event.registration_date_start);
+  const registrationEnd = parseLocalDate(event.registration_date_end);
+  const registrationStart = parseLocalDate(event.registration_date_start);
   const isFull = event.event_max_regist_number !== -1 &&
                  event.registeredCount >= event.event_max_regist_number;
   if (isFull) return 'full';
@@ -34,7 +42,8 @@ function getEventStatus(event: Event): 'open' | 'closed' | 'full' {
 }
 
 function formatDate(dateStr: string): string {
-  return new Date(dateStr).toLocaleDateString('fr-FR', {
+  const date = parseLocalDate(dateStr);
+  return date.toLocaleDateString('fr-FR', {
     weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
   }).replace(/^\w/, c => c.toUpperCase());
 }
@@ -66,6 +75,7 @@ export default function EventDetailsPage() {
         }
 
         const eventInfo = rawData.data ?? rawData;
+        console.log("registration_date_end:", eventInfo.registration_date_end);
 
         if (!eventInfo || Object.keys(eventInfo).length === 0) {
           throw new Error("L'événement n'existe pas dans la base de données.");
