@@ -183,18 +183,18 @@ export default function Form3Page() {
         throw new Error("Impossible d'identifier l'organisateur connecté.");
       }
 
-      const addMemberResponse = await fetchBackendJson(`/api/project/${createdEventId}/member`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          userUuid: organizerSession.data.userId,
-          role: "owner",
-        }),
-      });
+      // const addMemberResponse = await fetchBackendJson(`/api/project/${createdEventId}/member`, {
+      //   method: "POST",
+      //   headers: { "Content-Type": "application/json" },
+      //   body: JSON.stringify({
+      //     userUuid: organizerSession.data.userId,
+      //     role: "owner",
+      //   }),
+      // });
 
-      if (!addMemberResponse) {
-        throw new Error("Impossible d'ajouter l'organisateur à l'événement.");
-      }
+      // if (!addMemberResponse) {
+      //   throw new Error("Impossible d'ajouter l'organisateur à l'événement.");
+      // }
 
       setNotice({
         type: "success",
