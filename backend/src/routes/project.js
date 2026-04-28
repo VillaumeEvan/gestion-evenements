@@ -280,6 +280,49 @@ router.post("/:eventId/member", async (req, res) => {
         }
 });
 
+// RECUPERER LES MEMBRES D'UN EVENT
+router.get("/:eventId/member", async (req, res) => {
+    try {
+        const { eventId } = req.params;
+
+        const event = await db.oneOrNone('SELECT * FROM event WHERE event_id = $1', [eventId]);
+        if (!event) {
+            return res.status(404).json({ message: "Cet event n'existe pas." });
+        }
+
+        const members = await db.manyOrNone(
+            `
+            SELECT
+                ue.user_uuid,
+                ue.user_role,
+                u.user_email,
+                u.user_name
+            FROM userevent ue
+            JOIN "user" u ON u.user_uuid = ue.user_uuid
+            WHERE ue.event_id = $1
+            ORDER BY
+                CASE ue.user_role
+                    WHEN 'owner' THEN 1
+                    WHEN 'manager' THEN 2
+                    ELSE 3
+                END,
+                u.user_name ASC,
+                u.user_email ASC
+            `,
+            [eventId]
+        );
+
+        res.json({
+            success: true,
+            count: members.length,
+            data: members,
+        });
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ message: "Erreur", details: error.message });
+    }
+});
+
 // RECUPERER TOUS LES CHANNELS D'UN PROJET
 router.get("/:projectId/channel", async (req, res) => {
     try{

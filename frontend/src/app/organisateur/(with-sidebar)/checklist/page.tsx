@@ -86,8 +86,9 @@ function OrganizerChecklistContent() {
   const [eventData, setEventData] = useState<EventApiData | null>(null);
   const [channelRows, setChannelRows] = useState<ChannelApiData[]>([]);
   const [channelMembers, setChannelMembers] = useState<ChannelMemberApiData[]>([]);
-  const [users, setUsers] = useState<UserApiData[]>([]);
+  const [eventMembers, setEventMembers] = useState<UserApiData[]>([]);
   const [taskRows, setTaskRows] = useState<TaskApiData[]>([]);
+
 
   const [selectedChannelId, setSelectedChannelId] = useState<number | null>(null);
   const [activeStage, setActiveStage] = useState<Stage>("before");
@@ -180,10 +181,10 @@ function OrganizerChecklistContent() {
       setActionError(null);
       setActionSuccess(null);
 
-      const [eventResponse, channelsResponse, usersResponse] = await Promise.all([
+      const [eventResponse, channelsResponse, membersResponse] = await Promise.all([
         fetch(`/api/project/${eventId}`),
         fetch(`/api/project/${eventId}/channel`),
-        fetch("/api/user/"),
+        fetch(`/api/project/${eventId}/member`),
       ]);
 
       if (!eventResponse.ok) {
@@ -194,13 +195,23 @@ function OrganizerChecklistContent() {
         throw new Error("Impossible de charger les channels.");
       }
 
+      if (!membersResponse.ok) {
+        throw new Error("Impossible de charger les membres de l'event.");
+      }
+
       const eventResult = await eventResponse.json();
       const channelsResult = await channelsResponse.json();
-      const usersResult = usersResponse.ok ? await usersResponse.json() : { data: [] };
+      const membersResult = await membersResponse.json();
+      const channelsData: ChannelApiData[] = Array.isArray(channelsResult.data)
+        ? channelsResult.data
+        : [];
+      const membersData: UserApiData[] = Array.isArray(membersResult.data)
+        ? membersResult.data
+        : [];
 
       setEventData(eventResult.data ?? null);
-      setChannelRows(Array.isArray(channelsResult.data) ? channelsResult.data : []);
-      setUsers(Array.isArray(usersResult.data) ? usersResult.data : []);
+      setChannelRows(channelsData);
+      setEventMembers(membersData);
     } catch (err) {
       console.error(err);
       setPageError("Erreur lors du chargement du checklist.");
@@ -435,7 +446,7 @@ function OrganizerChecklistContent() {
     }
   };
 
-  const handleAddChannelMember = async (e: React.FormEvent) => {
+  const handleAddChannelMember = async (e: React.SyntheticEvent) => {
     e.preventDefault();
 
     if (isPastEvent || !selectedChannel) {
@@ -545,7 +556,7 @@ function OrganizerChecklistContent() {
     }
   };
 
-  const handleCreateChannel = async (e: React.FormEvent) => {
+  const handleCreateChannel = async (e: React.SyntheticEvent) => {
     e.preventDefault();
 
     if (isPastEvent) {
@@ -813,7 +824,7 @@ function OrganizerChecklistContent() {
                     >
                       <option value="">Sélectionner un utilisateur</option>
 
-                      {users.map((user) => (
+                      {eventMembers.map((user) => (
                         <option key={user.user_uuid} value={user.user_uuid}>
                           {user.user_name} — {user.user_email}
                         </option>

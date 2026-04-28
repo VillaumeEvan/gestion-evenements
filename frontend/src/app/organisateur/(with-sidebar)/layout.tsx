@@ -23,10 +23,19 @@ export default function OrganisateurLayout({
 
   const compactSidebar = isChecklistRoute;
 
+  // Auto-open sidebar on non-checklist routes, auto-close on checklist route
+  useEffect(() => {
+    if (isChecklistRoute) {
+      setSidebarOpen(false);
+    } else {
+      setSidebarOpen(true);
+    }
+  }, [isChecklistRoute, setSidebarOpen]);
+
   useEffect(() => {
     if (isLoading) return;
 
-    const search = window.location.search;
+    const search = globalThis.location.search;
 
     if (!isEventManager && !isChecklistRoute && !isProgrammeRoute) {
       router.replace(`/organisateur/checklist${search}`);

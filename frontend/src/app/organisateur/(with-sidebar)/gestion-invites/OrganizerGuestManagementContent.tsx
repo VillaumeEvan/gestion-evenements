@@ -31,6 +31,19 @@ type GuestApiData = {
   guest_surname: string | null;
 };
 
+type EventMemberApiData = {
+  user_uuid: string;
+  user_email: string;
+  user_name: string | null;
+  user_role: string;
+};
+
+type UserApiData = {
+  user_uuid: string;
+  user_email: string;
+  user_name: string | null;
+};
+
 type GuestListItem = Guest & {
   registrationId: number;
   guestUuid: string;
@@ -57,7 +70,6 @@ export function OrganizerGuestManagementContent() {
   const [searchTerm, setSearchTerm] = useState("");
   const [filterStatus, setFilterStatus] = useState<InviteFilter>("all");
   const [newGuest, setNewGuest] = useState({
-    name: "",
     email: "",
   });
 
@@ -72,17 +84,22 @@ export function OrganizerGuestManagementContent() {
       setLoading(true);
       setError(null);
 
-     const [eventResponse, registrationsResponse] = await Promise.all([
-         fetch(`/api/project/${eventId}`),
-         fetch(`/api/event/${eventId}/registration`),
-     ]);
+      const [eventResponse, registrationsResponse, membersResponse] = await Promise.all([
+        fetch(`/api/project/${eventId}`),
+        fetch(`/api/event/${eventId}/registration`),
+        fetch(`/api/project/${eventId}/member`),
+      ]);
 
       if (!eventResponse.ok) {
         throw new Error("Impossible de charger l'événement.");
       }
 
-      if (!registrationsResponse.ok) { 
-       throw new Error("Impossible de charger les inscriptions.");
+      if (!registrationsResponse.ok) {
+        throw new Error("Impossible de charger les inscriptions.");
+      }
+
+      if (!membersResponse.ok) {
+        throw new Error("Impossible de charger les membres de l'événement.");
       }
 
       const eventResult = await eventResponse.json();
@@ -93,9 +110,26 @@ export function OrganizerGuestManagementContent() {
         ? registrationsResult.data
         : [];
 
-      const guestsDetailed = await Promise.all(
+      const membersResult = await membersResponse.json();
+      const eventMembers: EventMemberApiData[] = Array.isArray(membersResult.data)
+        ? membersResult.data
+        : [];
+
+      const memberEntries: GuestListItem[] = eventMembers.map((member) => ({
+        id: `member-${member.user_uuid}`,
+        registrationId: 0,
+        guestUuid: member.user_uuid,
+        name: member.user_name?.trim() || member.user_email,
+        email: member.user_email,
+        source: "participant",
+        status: "participant_accepted",
+        invitationSent: false,
+      }));
+
+      const guestEntries: GuestListItem[] = await Promise.all(
         registrations.map(async (registration) => {
           const guestResponse = await fetch(`/api/guest/${registration.guest_uuid}`);
+
           if (!guestResponse.ok) {
             throw new Error(`Impossible de charger le guest ${registration.guest_uuid}.`);
           }
@@ -107,7 +141,11 @@ export function OrganizerGuestManagementContent() {
             id: String(registration.registration_id),
             registrationId: registration.registration_id,
             guestUuid: registration.guest_uuid,
-            name: [guestData.guest_name, guestData.guest_surname].filter(Boolean).join(" ").trim() || "Invite",
+            name:
+              [guestData.guest_name, guestData.guest_surname]
+                .filter(Boolean)
+                .join(" ")
+                .trim() || "Invite",
             email: guestData.guest_email ?? "",
             source: "guest" as const,
             status: mapRegistrationStatus(registration.registration_status),
@@ -116,7 +154,7 @@ export function OrganizerGuestManagementContent() {
         })
       );
 
-      setGuests(guestsDetailed);
+      setGuests([...memberEntries, ...guestEntries]);
     } catch (err) {
       console.error(err);
       setError("Erreur lors du chargement des invités.");
@@ -126,7 +164,7 @@ export function OrganizerGuestManagementContent() {
   }, [eventId]);
 
   useEffect(() => {
-    loadGuests();
+    void loadGuests();
   }, [loadGuests]);
 
   const filteredGuests = useMemo(
@@ -167,26 +205,26 @@ export function OrganizerGuestManagementContent() {
     };
   }, [guests]);
 
-    const isPastEvent = useMemo(() => {
-      const referenceDate = eventData?.event_date_end ?? eventData?.event_date_start;
+  const isPastEvent = useMemo(() => {
+    const referenceDate = eventData?.event_date_end ?? eventData?.event_date_start;
 
-      if (!referenceDate) return false;
+    if (!referenceDate) return false;
 
-      const parsedDate = new Date(referenceDate);
+    const parsedDate = new Date(referenceDate);
 
-      if (Number.isNaN(parsedDate.getTime())) return false;
+    if (Number.isNaN(parsedDate.getTime())) return false;
 
-      return parsedDate < new Date();
-    }, [eventData]);
+    return parsedDate < new Date();
+  }, [eventData]);
 
-    const canManageGuests = !isPastEvent;
+  const canManageGuests = !isPastEvent;
 
   const handleAddGuest = async (e: React.SyntheticEvent) => {
     e.preventDefault();
 
     if (!canManageGuests) {
-       setError("Cet événement est terminé : la gestion des invités est en lecture seule.");
-       return;
+      setError("Cet événement est terminé : la gestion des invités est en lecture seule.");
+      return;
     }
 
     if (!eventId) {
@@ -194,68 +232,60 @@ export function OrganizerGuestManagementContent() {
       return;
     }
 
-    const trimmedName = newGuest.name.trim();
     const trimmedEmail = newGuest.email.trim();
 
-    if (!trimmedName || !trimmedEmail) {
-      setError("Merci de remplir le nom et l'email.");
+    if (!trimmedEmail) {
+      setError("Merci de remplir l'email.");
       return;
     }
-
-    const [guest_name, ...rest] = trimmedName.split(/\s+/);
-    const guest_surname = rest.join(" ") || "-";
 
     try {
       setError(null);
 
-      const createGuestResponse = await fetch("/api/guest/", {
+      const usersResponse = await fetch("/api/user/");
+      if (!usersResponse.ok) {
+        throw new Error("Impossible de charger la liste des utilisateurs.");
+      }
+
+      const usersResult = await usersResponse.json();
+      const users: UserApiData[] = Array.isArray(usersResult.data) ? usersResult.data : [];
+      const existingUser = users.find(
+        (user) => user.user_email.toLowerCase() === trimmedEmail.toLowerCase()
+      );
+
+      if (!existingUser) {
+        setError(
+          "Cet utilisateur n'existe pas dans la base de données. Seuls les utilisateurs enregistrés peuvent être ajoutés."
+        );
+        return;
+      }
+
+      const addMemberResponse = await fetch(`/api/project/${eventId}/member`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          guest_email: trimmedEmail,
-          guest_name,
-          guest_surname,
+          userUuid: existingUser.user_uuid,
+          role: "member",
         }),
       });
 
-      if (!createGuestResponse.ok) {
-        throw new Error("Impossible de créer le guest.");
+      if (!addMemberResponse.ok) {
+        const errorData = await addMemberResponse.json().catch(() => null);
+        const errorMessage =
+          errorData?.message || "Impossible d'ajouter l'utilisateur comme participant.";
+        throw new Error(errorMessage);
       }
 
-      const createGuestResult = await createGuestResponse.json();
-      const guestUuid = createGuestResult?.data?.guest_uuid;
-
-      if (!guestUuid) {
-        throw new Error("guest_uuid manquant après création.");
-      }
-
-      const createRegistrationResponse = await fetch(
-        `/api/event/${eventId}/registration/${guestUuid}`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            registration_doc_path: "",
-            registration_message: "",
-          }),
-        }
-      );
-
-      if (!createRegistrationResponse.ok) {
-        throw new Error("Impossible de créer l'inscription.");
-      }
-
-      setNewGuest({ name: "", email: "" });
+      setNewGuest({ email: "" });
       setShowAddForm(false);
       await loadGuests();
     } catch (err) {
       console.error(err);
-      setError("Erreur lors de l'ajout de l'invité.");
+      setError(err instanceof Error ? err.message : "Erreur lors de l'ajout du participant.");
     }
   };
 
   const handleAccept = async (guestId: string) => {
-
     if (!canManageGuests) {
       setError("Cet événement est terminé : la gestion des invités est en lecture seule.");
       return;
@@ -287,11 +317,11 @@ export function OrganizerGuestManagementContent() {
   };
 
   const handleRefuse = async (guestId: string) => {
-
-   if (!canManageGuests) {
+    if (!canManageGuests) {
       setError("Cet événement est terminé : la gestion des invités est en lecture seule.");
       return;
-    }  
+    }
+
     const guest = guests.find((item) => item.id === guestId);
     if (!guest) return;
 
@@ -338,9 +368,9 @@ export function OrganizerGuestManagementContent() {
       <GuestManagementHeader />
 
       {isPastEvent && (
-       <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800 shadow-sm">
+        <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800 shadow-sm">
           Cet événement est terminé.
-       </div>
+        </div>
       )}
 
       <GuestManagementStats
@@ -359,15 +389,14 @@ export function OrganizerGuestManagementContent() {
         onSearchChange={setSearchTerm}
         onFilterChange={setFilterStatus}
         onOpenAddForm={() => setShowAddForm(true)}
-       />
+      />
 
       {canManageGuests && showAddForm && (
-       <GuestManagementAddForm
-         newGuest={newGuest}
-         onNameChange={(value) => setNewGuest((prev) => ({ ...prev, name: value }))}
-         onEmailChange={(value) => setNewGuest((prev) => ({ ...prev, email: value }))}
-         onSubmit={handleAddGuest}
-         onCancel={() => setShowAddForm(false)}
+        <GuestManagementAddForm
+          newGuest={newGuest}
+          onEmailChange={(value) => setNewGuest((prev) => ({ ...prev, email: value }))}
+          onSubmit={handleAddGuest}
+          onCancel={() => setShowAddForm(false)}
         />
       )}
 
