@@ -1,6 +1,6 @@
 import {
   CircleCheckBig,
-  CheckCircle,
+  Trash2,
   Clock3,
   Mail,
   XCircle,
@@ -11,13 +11,11 @@ import { type Guest } from "./types";
 export function GuestManagementList({
   guests,
   readOnly = false,
-  onAccept,
-  onRefuse,
+  onDelete,
 }: Readonly<{
   guests: Guest[];
   readOnly?: boolean;
-  onAccept: (guestId: string) => void;
-  onRefuse: (guestId: string) => void;
+  onDelete: (guestId: string) => void;
 }>) {
   return (
     <div className="space-y-3">
@@ -55,26 +53,13 @@ export function GuestManagementList({
               </div>
 
               <div className="flex flex-col items-end gap-2 sm:flex-row sm:items-center">
-                {!readOnly && guest.status === "guest_pending" && (
+                {!readOnly && (
                   <button
-                    onClick={() => onAccept(guest.id)}
-                    className="rounded-lg bg-green-100 px-3 py-1 text-sm text-green-700 transition-colors hover:bg-green-200"
+                    onClick={() => onDelete(guest.id)}
+                    className="rounded-lg bg-red-100 px-3 py-1 text-sm text-red-700 transition-colors hover:bg-red-200"
                   >
                     <span className="inline-flex items-center gap-1">
-                      <CheckCircle className="h-4 w-4" />
-                      Accepter
-                    </span>
-                  </button>
-                )}
-
-                {!readOnly && guest.status === "guest_pending" && (
-                  <button
-                    onClick={() => onRefuse(guest.id)}
-                    className="rounded-lg bg-rose-100 px-3 py-1 text-sm text-rose-700 transition-colors hover:bg-rose-200"
-                  >
-                    <span className="inline-flex items-center gap-1">
-                      <XCircle className="h-4 w-4" />
-                      Refuser
+                      <Trash2 className="h-4 w-4" />
                     </span>
                   </button>
                 )}

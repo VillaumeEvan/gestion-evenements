@@ -285,7 +285,7 @@ export function OrganizerGuestManagementContent() {
     }
   };
 
-  const handleAccept = async (guestId: string) => {
+  const handleDeleteFromEvent = async (guestId: string) => {
     if (!canManageGuests) {
       setError("Cet événement est terminé : la gestion des invités est en lecture seule.");
       return;
@@ -294,56 +294,47 @@ export function OrganizerGuestManagementContent() {
     const guest = guests.find((item) => item.id === guestId);
     if (!guest) return;
 
+    const confirmDelete = globalThis.confirm(
+      `Êtes-vous sûr de vouloir retirer "${guest.name}" de l'événement ?`
+    );
+
+    if (!confirmDelete) return;
+
     try {
       setError(null);
 
-      const response = await fetch(`/api/registration/${guest.registrationId}`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          registration_status: "accepted",
-        }),
-      });
+      if (guest.source === "participant") {
+        // Remove from userevent table
+        const response = await fetch(`/api/project/${eventId}/user`, {
+          method: "DELETE",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            userUuid: guest.guestUuid,
+          }),
+        });
 
-      if (!response.ok) {
-        throw new Error("Impossible d'accepter l'invité.");
+        if (!response.ok) {
+          throw new Error("Impossible de retirer le participant.");
+        }
+      } else {
+        // Cancel guest registration
+        const response = await fetch(`/api/registration/${guest.registrationId}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            registration_status: "cancelled",
+          }),
+        });
+
+        if (!response.ok) {
+          throw new Error("Impossible d'annuler l'inscription de l'invité.");
+        }
       }
 
       await loadGuests();
     } catch (err) {
       console.error(err);
-      setError("Erreur lors de l'acceptation.");
-    }
-  };
-
-  const handleRefuse = async (guestId: string) => {
-    if (!canManageGuests) {
-      setError("Cet événement est terminé : la gestion des invités est en lecture seule.");
-      return;
-    }
-
-    const guest = guests.find((item) => item.id === guestId);
-    if (!guest) return;
-
-    try {
-      setError(null);
-
-      const response = await fetch(`/api/registration/${guest.registrationId}`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          registration_status: "refused",
-        }),
-      });
-
-      if (!response.ok) {
-        throw new Error("Impossible de refuser l'invité.");
-      }
-
-      await loadGuests();
-    } catch (err) {
-      console.error(err);
-      setError("Erreur lors du refus.");
+      setError(err instanceof Error ? err.message : "Erreur lors de la suppression.");
     }
   };
 
@@ -403,8 +394,7 @@ export function OrganizerGuestManagementContent() {
       <GuestManagementList
         guests={filteredGuests}
         readOnly={!canManageGuests}
-        onAccept={handleAccept}
-        onRefuse={handleRefuse}
+        onDelete={handleDeleteFromEvent}
       />
     </div>
   );

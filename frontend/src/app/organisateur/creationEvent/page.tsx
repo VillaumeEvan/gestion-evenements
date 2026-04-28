@@ -162,23 +162,29 @@ export default function Form3Page() {
       const organizerEmail =
         localStorage.getItem("userEmail") || sessionStorage.getItem("userEmail");
 
-      if (createdEventId && organizerEmail) {
-        const organizerSession = await fetchBackendJson<{ data?: { userId?: string } }>(
-          `/api/organizer/session?email=${encodeURIComponent(organizerEmail)}`
-        );
+      if (!createdEventId || !organizerEmail) {
+        throw new Error("Impossible d'identifier l'event créé ou l'utilisateur connecté.");
+      }
 
-        if (!organizerSession.data?.userId) {
-          throw new Error("Impossible d'identifier l'organisateur connecté.");
-        }
+      const organizerSession = await fetchBackendJson<{ data?: { userId?: string } }>(
+        `/api/organizer/session?email=${encodeURIComponent(organizerEmail)}`
+      );
 
-        await fetchBackendJson(`/api/project/${createdEventId}/member`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            userUuid: organizerSession.data.userId,
-            role: "owner",
-          }),
-        });
+      if (!organizerSession.data?.userId) {
+        throw new Error("Impossible d'identifier l'organisateur connecté.");
+      }
+
+      const addMemberResponse = await fetchBackendJson(`/api/project/${createdEventId}/member`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          userUuid: organizerSession.data.userId,
+          role: "owner",
+        }),
+      });
+
+      if (!addMemberResponse) {
+        throw new Error("Impossible d'ajouter l'organisateur à l'événement.");
       }
 
       setNotice({
